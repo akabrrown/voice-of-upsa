@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Check, Star, Target, Rocket } from "lucide-react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import { PageStatusGate } from "@/components/shared/PageStatusGate";
 
 export const metadata: Metadata = {
@@ -78,7 +78,7 @@ const defaultTiers = [
 ];
 
 export default async function AdvertisePage() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   let dbTiers: any[] = [];
   
   try {

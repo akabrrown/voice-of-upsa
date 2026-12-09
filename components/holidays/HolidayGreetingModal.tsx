@@ -5,6 +5,7 @@ import { X, Share2, Check, CalendarHeart, Church, Moon, Award } from "lucide-rea
 import Image from "next/image";
 import { toast } from "react-hot-toast";
 import { ComputedHoliday, HolidayThemeAccent } from "@/lib/holidays/types";
+import { getTodayHolidayCached } from "@/lib/holidays/client-cache";
 
 interface HolidayGreetingModalProps {
   forcePreviewHoliday?: ComputedHoliday | null;
@@ -25,10 +26,8 @@ export function HolidayGreetingModal({ forcePreviewHoliday, onClosePreview }: Ho
 
     const checkFirstVisit = async () => {
       try {
-        const res = await fetch("/api/holidays/today");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.isHoliday && data.holiday) {
+        const data = await getTodayHolidayCached();
+        if (data?.isHoliday && data.holiday) {
           const cooldownKey = `vou_holiday_modal_${data.holiday.key}_${data.holiday.observedDate}`;
           const alreadySeen = localStorage.getItem(cooldownKey);
           if (!alreadySeen) {

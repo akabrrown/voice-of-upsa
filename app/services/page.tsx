@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   description: "Find critical campus services, contact information, and operating hours.",
 };
 
-// Zero-Cost CPU Optimization: Cache services directory on Edge for 5 minutes
-export const revalidate = 300;
+// Zero-Cost CPU Optimization: Cache services directory on Edge for 1 hour (purged on mutation)
+export const revalidate = 3600;
 
 export default async function ServicesDirectoryPage() {
   const [categories, allServices] = await Promise.all([

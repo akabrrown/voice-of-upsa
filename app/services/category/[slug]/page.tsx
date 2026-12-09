@@ -4,8 +4,19 @@ import { ServiceListClient } from "@/components/services/ServiceListClient";
 import { CategoryChips } from "@/components/services/CategoryChips";
 import { notFound } from "next/navigation";
 
-// Zero-Cost CPU Optimization: Cache service category directory for 5 minutes
-export const revalidate = 300;
+// Zero-Cost CPU Optimization: Cache service category directory for 1 hour (purged on mutation)
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  try {
+    const categories = await getServiceCategories();
+    return categories
+      .filter((c) => typeof c.slug === "string" && c.slug.length > 0)
+      .map((c) => ({ slug: c.slug }));
+  } catch {
+    return [];
+  }
+}
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;

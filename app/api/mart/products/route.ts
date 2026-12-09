@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getPublicClient } from "@/lib/supabase/admin";
 
-// Force dynamic if we're reading fresh marketplace data
-export const dynamic = 'force-dynamic';
+// Dynamic query params (q, category, store) handled at runtime, cached on Edge CDN via Cache-Control
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
@@ -44,7 +44,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ products });
+    return NextResponse.json(
+      { products },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (error: any) {
     console.error("Unexpected error in /api/mart/products:", error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

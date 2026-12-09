@@ -6,6 +6,8 @@ import { Calendar, ImageIcon, Camera } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
+export const revalidate = 1800;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const result = await getAlbumBySlug(slug);

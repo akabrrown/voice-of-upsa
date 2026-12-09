@@ -6,18 +6,28 @@ import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/mart/product-card";
 import { Product } from "@/lib/marketplace/types";
 import { PageStatusGate } from "@/components/shared/PageStatusGate";
+import { getPublicClient } from "@/lib/supabase/admin";
 
-// Force dynamic since marketplace products update frequently
-export const dynamic = 'force-dynamic';
+// Zero-Cost CPU Optimization: Serve Campus Mart storefront via Edge ISR (5m) instead of self-fetching SSR
+export const revalidate = 300;
 
 async function getFeaturedProducts(): Promise<Product[]> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/mart/products`, {
-      cache: 'no-store'
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.products || [];
+    const supabase = getPublicClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select(`
+        *,
+        store:store_id(*),
+        category:category_id(*),
+        images:product_images(*)
+      `)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(8);
+
+    if (error) return [];
+    return (data as Product[]) || [];
   } catch (error) {
     console.error("Failed to fetch products for mart home:", error);
     return [];

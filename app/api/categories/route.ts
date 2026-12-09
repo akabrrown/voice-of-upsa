@@ -1,10 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient, getPublicClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/server-auth";
 import { NextResponse } from "next/server";
 
+export const revalidate = 1800;
+
 export async function GET() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("categories")
     .select("*, article_count:articles(count)")
@@ -14,7 +15,14 @@ export async function GET() {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, data });
+  return NextResponse.json(
+    { success: true, data },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+      },
+    }
+  );
 }
 
 export async function POST(request: Request) {

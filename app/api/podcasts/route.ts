@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 
 // Zero-Cost CPU Optimization: Cache podcasts directory for 5 minutes
@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const showSlug = searchParams.get('show');
   
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   
   try {
     let data, error;

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Church, Moon, Award, CalendarHeart, X, Share2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ComputedHoliday, HolidayThemeAccent } from "@/lib/holidays/types";
+import { getTodayHolidayCached } from "@/lib/holidays/client-cache";
 
 interface HolidayAmbientBarProps {
   initialHoliday?: ComputedHoliday | null;
@@ -14,13 +15,10 @@ export function HolidayAmbientBar({ initialHoliday = null }: HolidayAmbientBarPr
   const [isDismissed, setIsDismissed] = useState(true);
 
   useEffect(() => {
-    // Check if user dismissed this specific holiday today
     const checkActiveHoliday = async () => {
       try {
-        const res = await fetch("/api/holidays/today");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.isHoliday && data.holiday) {
+        const data = await getTodayHolidayCached();
+        if (data?.isHoliday && data.holiday) {
           const dismissKey = `vou_holiday_bar_dismiss_${data.holiday.key}_${data.holiday.observedDate}`;
           const dismissed = sessionStorage.getItem(dismissKey);
           if (!dismissed) {

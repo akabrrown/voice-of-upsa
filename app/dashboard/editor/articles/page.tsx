@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Eye, Trash2, AlertCircle, Plus, Calendar, FileEdit, Star, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { triggerRevalidate } from "@/lib/utils/client-revalidate";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
 import Link from "next/link";
@@ -160,6 +161,7 @@ export default function EditorArticlesPage() {
       if (error) throw error;
 
       toast.success("Article deleted successfully!");
+      triggerRevalidate(["/", "/categories/[category]"]);
       fetchArticles();
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to delete article";
@@ -177,6 +179,7 @@ export default function EditorArticlesPage() {
       if (error) throw error;
 
       toast.success(currentFeatured ? "Article removed from featured stories!" : "Article added to featured stories!");
+      triggerRevalidate(["/", "/categories/[category]"]);
       fetchArticles();
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to update featured status";

@@ -39,8 +39,26 @@ interface RelatedArticleRaw {
   categories?: { name: string } | null;
 }
 
-// Zero-Cost CPU Optimization: Serve article pages from Edge CDN cache with 2-minute ISR
-export const revalidate = 120;
+// Zero-Cost CPU Optimization: Serve article pages from Edge CDN cache (1h ISR + on-demand purge)
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  try {
+    const supabase = getPublicClient();
+    const { data } = await supabase
+      .from("articles")
+      .select("slug")
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(50);
+
+    return (data || [])
+      .filter((a: any) => typeof a?.slug === "string" && a.slug.length > 0)
+      .map((a: any) => ({ slug: a.slug }));
+  } catch {
+    return [];
+  }
+}
 
 // Request Deduplication (Pillar B): Deduplicate article database queries across generateMetadata and ArticlePage
 const getArticleData = dedupeServerQuery(async (slug: string) => {

@@ -11,8 +11,20 @@ interface ServicePageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Zero-Cost CPU Optimization: Cache service details on Edge CDN for 5 minutes
-export const revalidate = 300;
+// Zero-Cost CPU Optimization: Cache service details on Edge CDN for 1 hour (purged on mutation)
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  try {
+    const { getActiveServices } = await import("@/lib/services/queries");
+    const services = await getActiveServices();
+    return services
+      .filter((s) => typeof s.slug === "string" && s.slug.length > 0)
+      .map((s) => ({ slug: s.slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
   const { slug } = await params;

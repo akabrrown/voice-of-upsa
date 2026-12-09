@@ -2,11 +2,22 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { aj } from "@/lib/arcjet";
 
+/**
+ * Slim Zero-Cost CPU Middleware
+ * Runs ONLY on authenticated routes, auth pages, and mutating/admin APIs
+ * (matched explicitly via config.matcher). Public pages & cached GET APIs bypass
+ * middleware completely so they execute 0 Lambda/Edge CPU and hit CDN cache directly.
+ */
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // 1. Bot & Scraper Protection for API routes (Zero CPU waste on automated bots)
-  if (process.env.ARCJET_KEY && pathname.startsWith("/api") && !pathname.startsWith("/api/upload")) {
+  // 1. Bot & Rate-Limit Firewall only on matched API endpoints (skip read-only public GETs)
+  if (
+    process.env.ARCJET_KEY &&
+    pathname.startsWith("/api") &&
+    !pathname.startsWith("/api/upload") &&
+    request.method !== "GET"
+  ) {
     try {
       const decision = await aj.protect(request);
       if (decision.isDenied()) {
@@ -28,7 +39,6 @@ export async function middleware(request: NextRequest) {
         );
       }
     } catch (err) {
-      // Fail-open defensively so legitimate traffic is never blocked if Arcjet is unavailable
       console.warn("[Arcjet Middleware] Bypass on check error:", err);
     }
   }
@@ -39,7 +49,7 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // 2. Identify routes that actually require authentication
+  // 2. Identify routes requiring session authentication
   const isProtectedRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/profile");
   const isAdminApi = pathname.startsWith("/api/admin");
   const isAuthPage = pathname.startsWith("/auth");
@@ -53,7 +63,7 @@ export async function middleware(request: NextRequest) {
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some((c) => c.name.startsWith("sb-"));
 
-  // 3. Fast Exit for Unauthenticated Visitors on Protected Routes (Zero DB/Auth Network Calls)
+  // 3. Fast Exit for Unauthenticated Visitors (Zero DB/Auth Network Calls)
   if (needsAuth && !hasAuthCookie) {
     if (isProtectedRoute) {
       const redirectUrl = new URL("/auth/login", request.url);
@@ -66,21 +76,16 @@ export async function middleware(request: NextRequest) {
         { status: 401 }
       );
     }
-    // If it's an auth page and user has no auth cookie, allow them through to login/register immediately
     if (isAuthPage) {
-      applySecurityHeaders(response);
       return response;
     }
   }
 
-  // 4. For Completely Public Routes without need for session validation:
-  // Skip expensive remote Supabase Auth network call to conserve edge & database CPU
   if (!needsAuth) {
-    applySecurityHeaders(response);
     return response;
   }
 
-  // 5. Authenticate session only when strictly required
+  // 4. Authenticate session only when strictly required
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-url.supabase.co",
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key",
@@ -175,33 +180,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  // Intercept expired or invalid Supabase email recovery tokens
-  const authErrorCode = request.nextUrl.searchParams.get("error_code");
-  const authError = request.nextUrl.searchParams.get("error");
-  if (authErrorCode === "otp_expired" || authError === "access_denied") {
-    const redirectUrl = new URL("/auth/forgot-password", request.url);
-    redirectUrl.searchParams.set("error", "expired");
-    return NextResponse.redirect(redirectUrl);
-  }
-
-  applySecurityHeaders(response);
   return response;
-}
-
-function applySecurityHeaders(response: NextResponse) {
-  response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
-  response.headers.set(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://vercel.live https://*.vercel-scripts.com https://apis.google.com https://*.firebaseapp.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://vercel.live https://fonts.gstatic.com data:; img-src 'self' http://res.cloudinary.com https://res.cloudinary.com https://vercel.com https://vercel.live https://*.vercel.com https://images.unsplash.com data: blob:; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.firebaseio.com https://vercel.live wss://*.vercel.live ws: wss:; worker-src 'self' blob:; frame-ancestors 'none'; frame-src 'self' https://www.google.com https://maps.google.com https://vercel.live https://*.firebaseapp.com;"
-  );
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|firebase-messaging-sw.js|api/upload|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/dashboard/:path*",
+    "/profile/:path*",
+    "/auth/:path*",
+    "/api/admin/:path*",
+    "/api/confessions/:path*",
+    "/api/comments/:path*",
+    "/api/search/:path*",
+    "/api/newsletter/:path*",
+    "/api/contact/:path*",
+    "/api/ads/:path*",
+    "/api/advertise/:path*",
+    "/api/mart/:path*",
+    "/api/push/:path*",
+    "/api/notifications/:path*",
   ],
 };

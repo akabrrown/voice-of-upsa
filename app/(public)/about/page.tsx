@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Users, Target, ShieldCheck, Award, FileText, Download } from "lucide-react";
 import { AboutSlideshow } from "@/components/about/AboutSlideshow";
-import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import { PageStatusGate } from "@/components/shared/PageStatusGate";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AboutPage() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
 
   const [{ data: documents }, { data: teamMembers }] = await Promise.all([
     supabase

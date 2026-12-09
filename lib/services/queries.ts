@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import { redis } from "@/lib/upstash";
 import { cache } from "react";
 import type { StudentService, ServiceCategory } from "@/lib/types/services";
 
-export async function getServiceCategories(): Promise<ServiceCategory[]> {
+export const getServiceCategories = cache(async function (): Promise<ServiceCategory[]> {
   const cacheKey = "directory:categories";
   
   try {
@@ -13,7 +14,7 @@ export async function getServiceCategories(): Promise<ServiceCategory[]> {
     console.error("Redis fetch error (categories):", error);
   }
 
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("directory_categories")
     .select("*")
@@ -32,9 +33,9 @@ export async function getServiceCategories(): Promise<ServiceCategory[]> {
   }
 
   return data as ServiceCategory[];
-}
+});
 
-export async function getActiveServices(): Promise<StudentService[]> {
+export const getActiveServices = cache(async function (): Promise<StudentService[]> {
   const cacheKey = "directory:services:active";
   
   try {
@@ -44,7 +45,7 @@ export async function getActiveServices(): Promise<StudentService[]> {
     console.error("Redis fetch error (services):", error);
   }
 
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("directory_services")
     .select(`
@@ -67,7 +68,7 @@ export async function getActiveServices(): Promise<StudentService[]> {
   }
 
   return data as StudentService[];
-}
+});
 
 export const getServiceBySlug = cache(async function (slug: string): Promise<StudentService | null> {
   const cacheKey = `directory:service:${slug}`;
@@ -79,7 +80,7 @@ export const getServiceBySlug = cache(async function (slug: string): Promise<Stu
     console.error(`Redis fetch error (service ${slug}):`, error);
   }
 
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("directory_services")
     .select(`

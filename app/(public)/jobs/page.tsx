@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import JobsClient from "./JobsClient";
 import { PageStatusGate } from "@/components/shared/PageStatusGate";
 
@@ -6,6 +6,9 @@ export const metadata = {
   title: "Job & Internship Board | Voice of UPSA",
   description: "Find career opportunities, internships, and gigs for UPSA students.",
 };
+
+// Zero-Cost CPU Optimization: Serve jobs board from Edge ISR (30m + on-demand purge)
+export const revalidate = 1800;
 
 const MOCK_JOBS = [
   {
@@ -47,7 +50,7 @@ const MOCK_JOBS = [
 ];
 
 export default async function JobsPage() {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   
   let jobs = [];
 

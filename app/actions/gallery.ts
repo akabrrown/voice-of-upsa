@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getPublicClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { GalleryAlbumCategory, GalleryAlbumStatus, GalleryPhotoSource, GalleryPhotoStatus, AlbumWithCover, PhotoWithAuthor } from "@/lib/gallery/types";
 
@@ -123,7 +124,7 @@ export async function setAlbumCover(albumId: string, photoId: string): Promise<A
 // -- PUBLIC READS --
 
 export async function getPublishedAlbums(category?: GalleryAlbumCategory) {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   let query = supabase
     .from("gallery_albums")
     .select(`
@@ -150,7 +151,7 @@ export async function getPublishedAlbums(category?: GalleryAlbumCategory) {
 }
 
 export async function getAlbumBySlug(slug: string) {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("gallery_albums")
     .select(`*`)
@@ -163,7 +164,7 @@ export async function getAlbumBySlug(slug: string) {
 }
 
 export async function getAlbumPhotos(albumId: string) {
-  const supabase = await createClient();
+  const supabase = getPublicClient();
   const { data, error } = await supabase
     .from("gallery_photos")
     .select(`

@@ -5,17 +5,33 @@ import { cookies } from "next/headers";
 
 export async function POST(request: Request) {
   try {
-    const { articleId } = await request.json();
+    const { articleId, slug } = await request.json();
     if (!articleId) {
       return NextResponse.json({ success: false, error: "Missing articleId" }, { status: 400 });
     }
 
-    const supabase = await createClient();
     const adminSupabase = getAdminClient();
     const cookieStore = await cookies();
+    const hasAuthCookie = cookieStore.getAll().some((c) => c.name.startsWith("sb-"));
 
-    // 1. Get authenticated user (if any)
-    const { data: { user } } = await supabase.auth.getUser();
+    // 1. Get authenticated user ONLY if auth cookie exists (Zero remote Auth CPU for anonymous readers)
+    let user: { id: string } | null = null;
+    if (hasAuthCookie) {
+      const supabase = await createClient();
+      const { data } = await supabase.auth.getUser();
+      user = data?.user || null;
+    }
+
+    // Best-effort global site_metrics increment combined into the same invocation
+    if (typeof slug === "string" && slug.length > 0) {
+      void Promise.resolve(
+        adminSupabase.rpc("increment_metric", {
+          p_entity_type: "article",
+          p_entity_slug: slug,
+          p_metric_type: "view",
+        })
+      ).catch(() => {});
+    }
 
     // 2. Manage/retrieve a visitor ID for anonymous tracking
     let visitorId = cookieStore.get("vou_visitor_id")?.value;

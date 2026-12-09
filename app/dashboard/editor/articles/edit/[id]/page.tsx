@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm, Resolver, FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { articleSchema, ArticleFormValues } from "@/lib/validations/article";
+import { triggerRevalidate } from "@/lib/utils/client-revalidate";
 import { TiptapEditor } from "@/components/editor/TiptapEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -398,6 +399,13 @@ export default function EditArticlePage({ params }: EditArticleProps) {
 
       if (status === "published") {
         toast.success("Article updated and published successfully!");
+        const targetSlug = (updatePayload.slug as string) || data.slug;
+        triggerRevalidate([
+          "/",
+          "/categories/[category]",
+          `/articles/${targetSlug}`,
+          "/sitemap.xml",
+        ]);
         // Dispatch push notification to OneSignal subscribers in background
         fetch("/api/notifications/push", {
           method: "POST",

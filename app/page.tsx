@@ -10,8 +10,8 @@ import { ReviewMarquee } from "@/components/reviews/ReviewMarquee";
 import { SubmitReviewModal } from "@/components/reviews/SubmitReviewModal";
 import { getSiteUrl } from "@/lib/auth/urls";
 
-// Zero-Cost CPU Optimization: Serve homepage from Edge CDN cache with 60s ISR
-export const revalidate = 60;
+// Zero-Cost CPU Optimization: Serve homepage from Edge CDN cache (30m ISR + on-demand purge)
+export const revalidate = 1800;
 
 export default function Home() {
   const siteUrl = getSiteUrl();

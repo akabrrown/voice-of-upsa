@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Eye, Trash2, CheckCircle2, AlertCircle, FileEdit, Archive, Plus, Star, RotateCcw, AlertTriangle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { triggerRevalidate } from "@/lib/utils/client-revalidate";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -166,6 +167,13 @@ export default function AdminArticlesPage() {
       if (error) throw error;
 
       toast.success(`Article status updated to ${newStatus}!`);
+      const targetArt = articles.find((a) => a.id === articleId);
+      triggerRevalidate([
+        "/",
+        "/categories/[category]",
+        ...(targetArt?.slug ? [`/articles/${targetArt.slug}`] : []),
+        "/sitemap.xml",
+      ]);
       fetchArticles();
 
       if (newStatus === "published") {
@@ -203,6 +211,7 @@ export default function AdminArticlesPage() {
       if (error) throw error;
 
       toast.success("Article deleted successfully!");
+      triggerRevalidate(["/", "/categories/[category]", "/sitemap.xml"]);
       setArticleToDelete(null);
       fetchArticles();
     } catch (err: any) {
@@ -222,6 +231,7 @@ export default function AdminArticlesPage() {
       if (error) throw error;
 
       toast.success(currentFeatured ? "Article removed from featured stories!" : "Article added to featured stories!");
+      triggerRevalidate(["/", "/categories/[category]"]);
       fetchArticles();
     } catch (err: any) {
       toast.error(err.message || "Failed to update featured status");

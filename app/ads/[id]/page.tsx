@@ -15,12 +15,14 @@ import {
   Calendar,
   ArrowLeft,
 } from "lucide-react";
-import { createClient as createServerClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getSiteUrl } from "@/lib/auth/urls";
 import { getOptimizedOgImage } from "@/lib/utils/og-image";
 import { AdShareSection } from "@/components/ads/AdShareSection";
 import { format } from "date-fns";
+
+// Zero-Cost CPU Optimization: Serve active ad detail pages via Edge ISR (30m)
+export const revalidate = 1800;
 
 interface AdDetailsProps {
   params: Promise<{
@@ -119,19 +121,6 @@ export async function generateMetadata({ params }: AdDetailsProps): Promise<Meta
 
 export default async function AdDetailsPage({ params }: AdDetailsProps) {
   const { id } = await params;
-  
-  const supabase = await createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  let isAdmin = false;
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-    isAdmin = profile?.role === "admin";
-  }
 
   const supabaseAdmin = getAdminClient();
   const { data: ad, error } = await supabaseAdmin
@@ -144,8 +133,8 @@ export default async function AdDetailsPage({ params }: AdDetailsProps) {
     notFound();
   }
 
-  // Prevent unauthorized access to non-active ads (protects advertiser contact PII)
-  if (ad.status !== "active" && !isAdmin && ad.submitted_by !== user?.id) {
+  // Only serve active ads publicly to protect advertiser contact PII
+  if (ad.status !== "active") {
     notFound();
   }
 

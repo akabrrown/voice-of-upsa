@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarHeart, Clock, ChevronDown, ChevronUp } from "lucide-react";
 import { ComputedHoliday } from "@/lib/holidays/types";
+import { getUpcomingHolidayCached } from "@/lib/holidays/client-cache";
 
 export function UpcomingHolidayWidget() {
   const [upcoming, setUpcoming] = useState<(ComputedHoliday & { daysRemaining: number }) | null>(null);
@@ -11,10 +12,8 @@ export function UpcomingHolidayWidget() {
   useEffect(() => {
     const fetchUpcoming = async () => {
       try {
-        const res = await fetch("/api/holidays/upcoming");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.upcoming) {
+        const data = await getUpcomingHolidayCached();
+        if (data?.upcoming) {
           setUpcoming(data.upcoming);
         }
       } catch (err) {

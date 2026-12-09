@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { getPublicClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { sendArticlePushNotification } from "@/lib/onesignal";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 const ARTICLE_FEED_COLUMNS = "id, title, slug, excerpt, cover_image_url, published_at, is_featured, reading_time_minutes, view_count, author_name, author:profiles!author_id(full_name, avatar_url), publisher:profiles!publisher_id(full_name), category:categories(name, slug)";
 const ARTICLE_FEED_FALLBACK_COLUMNS = "id, title, slug, excerpt, cover_image_url, published_at, is_featured, reading_time_minutes, view_count, author_name, author:profiles!author_id(full_name, avatar_url), category:categories(name, slug)";
@@ -11,6 +12,7 @@ const ARTICLE_FEED_FALLBACK_COLUMNS = "id, title, slug, excerpt, cover_image_url
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
+  const featured = searchParams.get("featured");
   const limit = parseInt(searchParams.get("limit") || "10");
   const page = parseInt(searchParams.get("page") || "1");
   const from = (page - 1) * limit;
@@ -25,8 +27,11 @@ export async function GET(request: Request) {
     .order("published_at", { ascending: false })
     .range(from, to);
 
-  if (category) {
+  if (category && category !== "all") {
     query = query.eq("category_id", category);
+  }
+  if (featured === "true") {
+    query = query.eq("is_featured", true);
   }
 
   let data: any = null;
@@ -47,8 +52,11 @@ export async function GET(request: Request) {
       .order("published_at", { ascending: false })
       .range(from, to);
 
-    if (category) {
+    if (category && category !== "all") {
       fallbackQuery = fallbackQuery.eq("category_id", category);
+    }
+    if (featured === "true") {
+      fallbackQuery = fallbackQuery.eq("is_featured", true);
     }
 
     const fallbackResult = await fallbackQuery;
@@ -74,7 +82,7 @@ export async function GET(request: Request) {
     },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600",
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
       },
     }
   );
@@ -133,6 +141,10 @@ export async function POST(request: Request) {
   }
 
   if (data && data.status === "published") {
+    revalidatePath("/");
+    revalidatePath("/categories/[category]", "page");
+    revalidatePath(`/articles/${data.slug}`);
+
     // Non-blocking background push
     sendArticlePushNotification({
       title: data.title,

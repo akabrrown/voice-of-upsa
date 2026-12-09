@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicClient } from "@/lib/supabase/admin";
 
-// Zero-Cost CPU Optimization: Allow Edge CDN caching for reviews feed
-export const revalidate = 120;
+// Zero-Cost CPU Optimization: Allow Edge CDN caching for reviews feed (10m + purged on approval)
+export const revalidate = 600;
 
 export async function GET() {
   try {
@@ -36,7 +36,7 @@ export async function GET() {
       { success: true, reviews: data },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+          "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800",
         },
       }
     );

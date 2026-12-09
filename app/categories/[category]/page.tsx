@@ -1,11 +1,10 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { ArticleCard } from "@/components/articles/ArticleCard";
 import { TrendingSidebar } from "@/components/articles/TrendingSidebar";
 import { AdZone } from "@/components/layout/AdZone";
 import { getPublicClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
-import { Pagination } from "@/components/ui/pagination";
+import { CategoryArticlesClient } from "./CategoryArticlesClient";
 
 interface CategoryInfo {
   name: string;
@@ -74,8 +73,8 @@ import type { Metadata } from "next";
 import { getSiteUrl } from "@/lib/auth/urls";
 import { getOptimizedOgImage } from "@/lib/utils/og-image";
 
-// Zero-Cost CPU Optimization: Cache category feeds on Edge CDN for 60s
-export const revalidate = 60;
+// Zero-Cost CPU Optimization: Serve category archives via Edge ISR (30m + on-demand purge)
+export const revalidate = 1800;
 
 // Expensive Dynamic Route Control (Pillar E): Pre-render static shells for all known categories
 export function generateStaticParams() {
@@ -131,16 +130,13 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: { params: Promise<{ category: string }>, searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
   const { category: categorySlug } = await params;
-  const searchParamsData = await searchParams;
   const supabase = getPublicClient();
-  
-  const pageStr = searchParamsData.page;
-  const currentPage = typeof pageStr === "string" ? parseInt(pageStr, 10) : 1;
+
   const limit = 12;
-  const from = (currentPage - 1) * limit;
-  const to = from + limit - 1;
+  const from = 0;
+  const to = limit - 1;
   
   let totalCount = 0;
 
@@ -267,24 +263,12 @@ export default async function CategoryPage({ params, searchParams }: { params: P
         <div className="container mx-auto px-4 py-16">
           <div className="flex flex-col lg:flex-row gap-12">
             <div className="flex-1 space-y-12">
-              {categoryArticles.length > 0 ? (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {categoryArticles.map((article) => (
-                      <ArticleCard key={article.slug} {...article} />
-                    ))}
-                  </div>
-                  <Pagination 
-                    currentPage={currentPage} 
-                    totalPages={totalPages} 
-                    baseHref={`/categories/${slug}`} 
-                  />
-                </>
-              ) : (
-                <div className="py-24 text-center max-w-md mx-auto space-y-4">
-                  <p className="text-gray-400 italic text-lg">No articles found in this category.</p>
-                </div>
-              )}
+              <CategoryArticlesClient
+                initialArticles={categoryArticles}
+                initialTotalPages={totalPages}
+                categorySlug={slug}
+                categoryId={dbCategory.id}
+              />
             </div>
 
             {/* Sidebar */}
