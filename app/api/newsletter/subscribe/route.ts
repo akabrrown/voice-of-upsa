@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { mutationLimiter, checkRateLimit, getClientIp } from "@/lib/security/rate-limiter";
 import { withInFlightLock, DuplicateRequestError } from "@/lib/utils/dedupe";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { newsletterSchema } from "@/lib/validations";
 
 export async function POST(request: Request) {
   // Rate limit newsletter mutations to 15 req/min per IP
@@ -16,16 +15,21 @@ export async function POST(request: Request) {
   const supabaseAdmin = getAdminClient();
 
   try {
-    const { email } = await request.json();
+    const body = await request.json();
+    const parsed = newsletterSchema.safeParse(body);
 
-    if (!email || typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Please provide a valid email address." },
+        {
+          success: false,
+          error: parsed.error.issues[0]?.message || "Please provide a valid email address.",
+          errors: parsed.error.flatten().fieldErrors,
+        },
         { status: 400 }
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = parsed.data.email.toLowerCase();
 
     // In-flight deduplication lock: prevents concurrent duplicate subscription submissions
     return await withInFlightLock(

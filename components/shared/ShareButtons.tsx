@@ -88,7 +88,7 @@ export function ShareButtons({ url, title, className, orientation = "horizontal"
             size="icon"
             variant="ghost"
             aria-label={`Share story on ${p.name}`}
-            className={cn("h-10 w-10 rounded-full shadow-sm transition-all hover:scale-105 active:scale-95", p.color)}
+            className={cn("h-10 w-10 rounded-full shadow-sm transition-transform hover:scale-105 active:scale-95", p.color)}
             onClick={() => handleShare(p.id, p.url)}
             title={`Share on ${p.name}`}
           >
@@ -101,7 +101,7 @@ export function ShareButtons({ url, title, className, orientation = "horizontal"
         size="icon"
         variant="outline"
         aria-label="Copy story link to clipboard"
-        className="h-10 w-10 rounded-full shadow-sm transition-all hover:scale-105 active:scale-95 bg-white dark:bg-[#0C1729] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10"
+        className="h-10 w-10 rounded-full shadow-sm transition-colors hover:scale-105 active:scale-95 bg-white dark:bg-[#0C1729] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10"
         onClick={() => handleShare("copy", "")}
         title="Copy link"
       >

@@ -7,13 +7,18 @@ import PushNotificationProvider from "@/components/providers/PushNotificationPro
 import { HolidayAmbientBar } from "@/components/holidays/HolidayAmbientBar";
 import { HolidayGreetingModal } from "@/components/holidays/HolidayGreetingModal";
 import "./globals.css";
-import { Geist } from "next/font/google";
+import { Geist, Newsreader } from "next/font/google";
 import { cn } from "@/lib/utils";
 
 import { getSiteUrl } from "@/lib/auth/urls";
 import { getOptimizedOgImage } from "@/lib/utils/og-image";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+});
 
 const siteUrl = getSiteUrl();
 const defaultOgImage = getOptimizedOgImage(null, "Voice of UPSA", siteUrl);
@@ -133,7 +138,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("antialiased", "font-sans", geist.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn("antialiased", "font-sans", geist.variable, newsreader.variable)} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -144,7 +149,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground font-arial transition-colors duration-200" suppressHydrationWarning>
+      <body className="min-h-screen flex flex-col bg-background text-foreground font-sans transition-colors duration-200" suppressHydrationWarning>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
           <ToastProvider />
           <PushNotificationProvider />

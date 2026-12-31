@@ -52,7 +52,7 @@ export function InstallPWA() {
       onClick={handleInstallClick}
       variant="outline"
       size="sm"
-      className="hidden sm:flex items-center gap-1.5 text-xs font-bold border-upsa-gold/40 text-upsa-gold hover:bg-upsa-gold hover:text-upsa-navy transition-all px-3"
+      className="hidden sm:flex items-center gap-1.5 text-xs font-bold border-upsa-gold/40 text-upsa-gold hover:bg-upsa-gold hover:text-upsa-navy transition-colors px-3"
     >
       <Download className="h-3.5 w-3.5" />
       Install App

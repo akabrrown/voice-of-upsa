@@ -15,8 +15,31 @@ import {
 } from "@/components/ui/navigation-menu";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
-import { User as UserIcon, LogOut, LayoutDashboard, Menu, Search, LogIn, BookOpen, GraduationCap, Calendar, Newspaper, MessageSquare, Trophy, Vote, Star, Home as HomeIcon, Layers, Megaphone, Info, PhoneCall, Bell, Store, Bot, EyeOff, Camera, Map, BarChart3, Video, BellRing, Mic, Briefcase, Users, Beaker, ChevronDown } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
+import {
+  User as UserIcon,
+  LogOut,
+  LayoutDashboard,
+  Menu,
+  X,
+  LogIn,
+  BookOpen,
+  GraduationCap,
+  Calendar,
+  Newspaper,
+  MessageSquare,
+  Trophy,
+  Vote,
+  Star,
+  Layers,
+  Megaphone,
+  Info,
+  PhoneCall,
+  Bell,
+  Briefcase,
+  Users,
+  ChevronDown,
+} from "lucide-react";
 import { User } from "@supabase/supabase-js";
 import { InstallPWA } from "./InstallPWA";
 import { NotificationBell } from "./NotificationBell";
@@ -28,32 +51,24 @@ interface AuthenticatedUser extends User {
   role?: string;
 }
 
-const campusLifeFeatures = [
-  { title: "Student Services", href: "/services", description: "Access official campus services and directories.", icon: Briefcase, completed: true },
-  { title: "Student Handbook", href: "/handbook", description: "Official rules, regulations, and academic programs.", icon: BookOpen, completed: true },
-  { title: "Campus Mart", href: "/mart", description: "Buy, sell, and trade within the campus community.", icon: Store, completed: false },
-  { title: "Jobs Board", href: "/jobs", description: "Find internships, part-time jobs, and career opportunities.", icon: Users, completed: true },
-  { title: "Campus Map", href: "/map", description: "Navigate the university with an interactive map.", icon: Map, completed: false },
-];
-
-const communityMediaFeatures = [
-  { title: "Video TV", href: "/tv", description: "Watch campus news, shows, and event coverage.", icon: Video, completed: false },
-  { title: "Podcasts", href: "/podcasts", description: "Listen to student voices and interviews.", icon: Mic, completed: true },
-  { title: "Gallery", href: "/gallery", description: "Explore campus photos and event memories.", icon: Camera, completed: true },
-  { title: "Confessions", href: "/confessions", description: "Share confessions and opinions safely.", icon: EyeOff, completed: true },
-  { title: "Polls", href: "/polls", description: "Vote on pressing campus issues and debates.", icon: BarChart3, completed: true },
-  { title: "AI Assistant", href: "/ai-assistant", description: "Your smart virtual campus guide.", icon: Bot, completed: false },
+const editorialSections = [
+  { label: "Top Stories", href: "/" },
+  { label: "News", href: "/categories/news" },
+  { label: "Academics", href: "/categories/academics" },
+  { label: "Politics", href: "/categories/politics" },
+  { label: "Sports", href: "/categories/sports" },
+  { label: "Opinions", href: "/categories/opinions" },
 ];
 
 const categories = [
-  { title: "All Articles", href: "/categories/all", description: "Browse all published articles.", icon: BookOpen },
-  { title: "Academics", href: "/categories/academics", description: "Academic news, programmes, and research updates.", icon: GraduationCap },
-  { title: "Events", href: "/categories/events", description: "Campus events, workshops, and seminars.", icon: Calendar },
-  { title: "News", href: "/categories/news", description: "General UPSA and national news.", icon: Newspaper },
-  { title: "Opinions", href: "/categories/opinions", description: "Op-eds and student voices.", icon: MessageSquare },
-  { title: "Sports", href: "/categories/sports", description: "UPSA sports coverage.", icon: Trophy },
-  { title: "Politics", href: "/categories/politics", description: "Student governance, SRC updates, and political campaigns.", icon: Vote },
-  { title: "Featured", href: "/categories/featured", description: "Top-priority articles selected by editors.", icon: Star },
+  { title: "All Articles", href: "/categories/all", description: "Complete newsroom archive.", icon: BookOpen },
+  { title: "Academics", href: "/categories/academics", description: "Research, lectures, and academic notices.", icon: GraduationCap },
+  { title: "Events", href: "/categories/events", description: "Campus seminars, summits, and dates.", icon: Calendar },
+  { title: "News", href: "/categories/news", description: "UPSA administration and campus reporting.", icon: Newspaper },
+  { title: "Opinions", href: "/categories/opinions", description: "Columns, debates, and student voices.", icon: MessageSquare },
+  { title: "Sports", href: "/categories/sports", description: "University teams and athletics coverage.", icon: Trophy },
+  { title: "Politics", href: "/categories/politics", description: "SRC updates and student governance.", icon: Vote },
+  { title: "Featured", href: "/categories/featured", description: "Long-form reporting and investigations.", icon: Star },
 ];
 
 export function Navbar() {
@@ -63,63 +78,91 @@ export function Navbar() {
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = React.useState(false);
   const [mobileCampusLifeOpen, setMobileCampusLifeOpen] = React.useState(false);
   const [mobileCommunityOpen, setMobileCommunityOpen] = React.useState(false);
-  const [showCategories, setShowCategories] = React.useState(false);
+  const [editionDate, setEditionDate] = React.useState<string>("");
   const supabase = createClient();
   const router = useRouter();
+  const pathname = usePathname();
 
   const { campusLifeNav: visibleCampusLife, communityNav: visibleCommunity, isPageActive } = useSitePages();
 
-
+  React.useEffect(() => {
+    setEditionDate(
+      new Date().toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    );
+  }, []);
 
   React.useEffect(() => {
-    const fetchUserRole = async (user: User | null) => {
-      if (!user) {
+    const fetchUserRole = async (authUser: User | null) => {
+      if (!authUser) {
         setUser(null);
         return;
       }
       const { data: profile } = await supabase
         .from("profiles")
         .select("role")
-        .eq("id", user.id)
+        .eq("id", authUser.id)
         .single();
-      setUser({ ...user, role: profile?.role || "public" } as AuthenticatedUser);
+      setUser({ ...authUser, role: profile?.role || "public" } as AuthenticatedUser);
     };
 
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      fetchUserRole(user);
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      fetchUserRole(authUser);
     };
     getUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: unknown, session: { user?: User } | null) => {
       fetchUserRole(session?.user ?? null);
     });
 
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  // Close mobile menu on scroll (with threshold to prevent layout-shift blinking)
   React.useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!user) {
+      setUnreadNotifications(0);
+      return;
+    }
 
-    const initialScrollY = window.scrollY;
+    const fetchUnread = async () => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("recipient_id", user.id)
+        .is("read_at", null);
 
-    const handleScroll = () => {
-      if (Math.abs(window.scrollY - initialScrollY) > 10) {
-        setMobileMenuOpen(false);
+      if (!error && count !== null) {
+        setUnreadNotifications(count);
       }
     };
-    
-    // Add small delay to prevent immediate firing from layout shifts when opening
-    const timeoutId = setTimeout(() => {
-      window.addEventListener("scroll", handleScroll, { passive: true });
-    }, 100);
-    
+
+    fetchUnread();
+
+    const channel = supabase
+      .channel(`mobile_nav_unread_${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_id=eq.${user.id}`,
+        },
+        () => {
+          fetchUnread();
+        }
+      )
+      .subscribe();
+
     return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("scroll", handleScroll);
+      supabase.removeChannel(channel);
     };
-  }, [mobileMenuOpen]);
+  }, [user, supabase]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -127,190 +170,173 @@ export function Navbar() {
     router.refresh();
   };
 
+  const utilityVerticals = [...visibleCampusLife, ...visibleCommunity].slice(0, 6);
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-200/80 dark:border-white/10 bg-white/95 dark:bg-[#060D1A]/95 backdrop-blur-md text-gray-900 dark:text-gray-100 shadow-xs transition-colors">
-      <div className="container mx-auto flex h-20 items-center justify-between px-4 relative">
-        {/* Logo */}
-        <Link href="/" className="flex items-center group z-10" aria-label="Voice of UPSA Home">
-          <div className="relative h-11 w-11 sm:h-12 sm:w-12 rounded-full overflow-hidden border-2 border-upsa-navy/10 dark:border-white/20 transition-transform group-hover:scale-105 shadow-xs shrink-0">
+    <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-[#060D1A]/95 backdrop-blur-md border-b border-slate-200 dark:border-white/10 text-slate-900 dark:text-slate-100">
+      {/* Slim Top Edition & Vertical Utility Bar (Desktop) */}
+      <div className="hidden lg:block border-b border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#081121]">
+        <div className="container mx-auto px-4 h-8 flex items-center justify-between text-[11px]">
+          <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400 font-medium">
+            <span>{editionDate || "Accra Campus Edition"}</span>
+            <span className="text-slate-300 dark:text-white/20" aria-hidden="true">|</span>
+            <span>UPSA Independent Student Press</span>
+          </div>
+
+          <nav aria-label="Campus services and verticals" className="flex items-center gap-4">
+            {utilityVerticals.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold font-medium transition-colors"
+              >
+                {item.title}
+              </Link>
+            ))}
+            {isPageActive("advertise") && (
+              <Link
+                href="/advertise"
+                className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold font-medium transition-colors"
+              >
+                Advertise
+              </Link>
+            )}
+            {isPageActive("about") && (
+              <Link
+                href="/about"
+                className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold font-medium transition-colors"
+              >
+                About
+              </Link>
+            )}
+          </nav>
+        </div>
+      </div>
+
+      {/* Main Editorial Masthead & Section Nav */}
+      <div className="container mx-auto flex h-16 items-center justify-between px-4 gap-4">
+        {/* Masthead Brand */}
+        <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Voice of UPSA Home">
+          <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full overflow-hidden border border-slate-200 dark:border-white/20 shrink-0">
             <Image
               src="/logo.png"
               alt="Voice of UPSA"
-              fill sizes="120px"
+              fill
+              sizes="48px"
               className="object-cover"
               priority
             />
           </div>
+          <div className="flex flex-col leading-none">
+            <span className="font-serif text-lg sm:text-xl font-black tracking-tight text-upsa-navy dark:text-white group-hover:text-upsa-gold transition-colors">
+              Voice of UPSA
+            </span>
+            <span className="hidden sm:block text-[10px] font-medium text-slate-500 dark:text-slate-400 tracking-wide mt-0.5">
+              Student News &amp; Campus Hub
+            </span>
+          </div>
         </Link>
 
-        {/* Desktop Navigation */}
-        <div className="hidden lg:flex lg:items-center lg:space-x-4">
+        {/* Primary Editorial Section Strip (Desktop) */}
+        <div className="hidden lg:flex lg:items-center lg:gap-1 min-w-0">
+          <nav aria-label="Primary sections" className="flex items-center gap-1">
+            {editorialSections.map((section) => {
+              const isActive = pathname === section.href;
+              return (
+                <Link
+                  key={section.href}
+                  href={section.href}
+                  className={cn(
+                    "px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap",
+                    isActive
+                      ? "bg-upsa-navy text-white dark:bg-upsa-gold dark:text-upsa-navy"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold"
+                  )}
+                >
+                  {section.label}
+                </Link>
+              );
+            })}
+          </nav>
+
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors")}>
-                  <Link href="/">
-                    <div className="flex items-center gap-1.5">
-                      <HomeIcon className="h-4 w-4" />
-                      Home
-                    </div>
-                  </Link>
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-
-              <NavigationMenuItem>
-                <NavigationMenuTrigger className="bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold data-[state=open]:bg-gray-100 dark:data-[state=open]:bg-white/10 data-[state=open]:text-upsa-navy dark:data-[state=open]:text-upsa-gold font-semibold transition-colors">
-                  Categories
+                <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
+                  Sections
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div className="w-full p-4 md:p-6 bg-white/95 dark:bg-[#0C1729]/95 backdrop-blur-3xl shadow-2xl rounded-b-2xl border-t-2 border-upsa-gold flex flex-col md:flex-row gap-6 border-x border-b border-gray-100 dark:border-white/10">
-                    {/* Featured Panel */}
-                    <div className="w-full md:w-[30%] shrink-0 rounded-2xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-[#081224] dark:to-[#0C1729] p-6 flex flex-col justify-between border border-gray-200/60 dark:border-white/10 relative overflow-hidden group/featured">
-                      <div className="absolute -top-4 -right-4 p-4 opacity-5 dark:opacity-10 group-hover/featured:scale-110 group-hover/featured:rotate-12 transition-all duration-700">
-                        <Layers className="w-40 h-40 text-upsa-navy dark:text-upsa-gold" />
-                      </div>
-                      <div className="relative z-10">
-                        <h3 className="text-2xl font-black text-upsa-navy dark:text-white mb-2 tracking-tight">Browse Topics</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed font-medium">Explore articles across academics, campus events, sports, and student lifestyle.</p>
-                      </div>
-                      <div className="relative z-10 mt-8">
-                        <Link href="/categories/all" className="inline-flex items-center text-sm font-bold text-upsa-gold hover:text-upsa-navy dark:hover:text-white group-hover/featured:translate-x-1 transition-transform">
-                          View all articles <span className="ml-1 text-lg leading-none">&rarr;</span>
-                        </Link>
-                      </div>
-                    </div>
-                    {/* Grid */}
-                    <ul className="w-full md:w-[70%] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
-                      {categories.map((category) => (
-                        <ListItem
-                          key={category.title}
-                          title={category.title}
-                          href={category.href}
-                          icon={category.icon}
-                        >
-                          {category.description}
-                        </ListItem>
-                      ))}
-                    </ul>
+                  <div className="w-[560px] p-4 bg-white dark:bg-[#0C1729] shadow-xl rounded-lg border border-slate-200 dark:border-white/10 grid grid-cols-2 gap-1">
+                    {categories.map((category) => (
+                      <ListItem
+                        key={category.title}
+                        title={category.title}
+                        href={category.href}
+                        icon={category.icon}
+                      >
+                        {category.description}
+                      </ListItem>
+                    ))}
                   </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>
 
-              {visibleCampusLife.length > 0 && (
+              {(visibleCampusLife.length > 0 || visibleCommunity.length > 0) && (
                 <NavigationMenuItem>
-                <NavigationMenuTrigger className="bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold data-[state=open]:bg-gray-100 dark:data-[state=open]:bg-white/10 data-[state=open]:text-upsa-navy dark:data-[state=open]:text-upsa-gold font-semibold transition-colors">
-                  Campus Life
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <div className="w-full p-4 md:p-6 bg-white/95 dark:bg-[#0C1729]/95 backdrop-blur-3xl shadow-2xl rounded-b-2xl border-t-2 border-upsa-gold flex flex-col md:flex-row gap-6 border-x border-b border-gray-100 dark:border-white/10">
-                    {/* Featured Panel */}
-                    <div className="w-full md:w-[35%] shrink-0 rounded-2xl bg-gradient-to-br from-upsa-navy to-gray-900 dark:from-[#060D1A] dark:to-[#0C1729] p-6 flex flex-col justify-between border border-upsa-navy dark:border-white/10 relative overflow-hidden group/featured">
-                      <div className="absolute -bottom-4 -right-4 p-4 opacity-10 group-hover/featured:scale-110 transition-transform duration-700">
-                        <Map className="w-40 h-40 text-white" />
-                      </div>
-                      <div className="relative z-10">
-                        <h3 className="text-2xl font-black text-white mb-2 tracking-tight">Campus Life</h3>
-                        <p className="text-sm text-gray-300 dark:text-gray-300 leading-relaxed font-medium">Everything you need to thrive at UPSA. Discover services, campus map, jobs, and the marketplace.</p>
-                      </div>
-                      <div className="relative z-10 mt-8">
-                        <Link href="/services" className="inline-flex items-center text-sm font-bold text-upsa-gold hover:text-white group-hover/featured:translate-x-1 transition-transform">
-                          Explore services <span className="ml-1 text-lg leading-none">&rarr;</span>
-                        </Link>
-                      </div>
-                    </div>
-                    {/* Grid */}
-                    <ul className="w-full md:w-[65%] grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
-                      {visibleCampusLife.map((feature) => (
-                        <ListItem
-                          key={feature.title}
-                          title={feature.title}
-                          href={feature.href}
-                          icon={feature.icon}
-                        >
-                          {feature.description}
-                        </ListItem>
-                      ))}
-                    </ul>
-                  </div>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-              )}
-
-              {visibleCommunity.length > 0 && (
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold data-[state=open]:bg-gray-100 dark:data-[state=open]:bg-white/10 data-[state=open]:text-upsa-navy dark:data-[state=open]:text-upsa-gold font-semibold transition-colors">
-                    Community
+                  <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
+                    Campus Hub
                   </NavigationMenuTrigger>
                   <NavigationMenuContent>
-                    <div className="w-full p-4 md:p-6 bg-white/95 dark:bg-[#0C1729]/95 backdrop-blur-3xl shadow-2xl rounded-b-2xl border-t-2 border-upsa-gold flex flex-col md:flex-row gap-6 border-x border-b border-gray-100 dark:border-white/10">
-                      {/* Featured Panel */}
-                      <div className="w-full md:w-[30%] shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 dark:from-amber-600 dark:to-amber-800 p-6 flex flex-col justify-between relative overflow-hidden group/featured shadow-inner border border-amber-300 dark:border-amber-500/20">
-                        <div className="absolute -top-4 -right-4 p-4 opacity-20 group-hover/featured:scale-110 group-hover/featured:-rotate-12 transition-all duration-700">
-                          <Users className="w-40 h-40 text-upsa-navy dark:text-slate-900" />
-                        </div>
-                        <div className="relative z-10">
-                          <h3 className="text-2xl font-black text-upsa-navy dark:text-slate-900 mb-2 tracking-tight">Community</h3>
-                          <p className="text-sm text-upsa-navy/90 dark:text-slate-900/90 leading-relaxed font-semibold">Engage with fellow students. Participate in polls, listen to podcasts, or drop an anonymous confession.</p>
-                        </div>
-                        <div className="relative z-10 mt-8">
-                          <Link href="/podcasts" className="inline-flex items-center text-sm font-black text-upsa-navy dark:text-slate-900 group-hover/featured:translate-x-1 transition-transform bg-white/40 px-3 py-1.5 rounded-full backdrop-blur-sm hover:bg-white/60">
-                            Listen to Podcasts <span className="ml-1 text-lg leading-none">&rarr;</span>
-                          </Link>
-                        </div>
+                    <div className="w-[620px] p-4 bg-white dark:bg-[#0C1729] shadow-xl rounded-lg border border-slate-200 dark:border-white/10 grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2.5 mb-2">
+                          Campus Life
+                        </p>
+                        <ul className="space-y-1">
+                          {visibleCampusLife.map((feature) => (
+                            <ListItem
+                              key={feature.title}
+                              title={feature.title}
+                              href={feature.href}
+                              icon={feature.icon}
+                            >
+                              {feature.description}
+                            </ListItem>
+                          ))}
+                        </ul>
                       </div>
-                      {/* Grid */}
-                      <ul className="w-full md:w-[70%] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-1">
-                        {visibleCommunity.map((feature) => (
-                          <ListItem
-                            key={feature.title}
-                            title={feature.title}
-                            href={feature.href}
-                            icon={feature.icon}
-                          >
-                            {feature.description}
-                          </ListItem>
-                        ))}
-                      </ul>
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2.5 mb-2">
+                          Community &amp; Media
+                        </p>
+                        <ul className="space-y-1">
+                          {visibleCommunity.map((feature) => (
+                            <ListItem
+                              key={feature.title}
+                              title={feature.title}
+                              href={feature.href}
+                              icon={feature.icon}
+                            >
+                              {feature.description}
+                            </ListItem>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                   </NavigationMenuContent>
                 </NavigationMenuItem>
               )}
 
-              {isPageActive("advertise") && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors")}>
-                    <Link href="/advertise">
-                      <div className="flex items-center gap-1.5">
-                        <Megaphone className="h-4 w-4" />
-                        Advertise
-                      </div>
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
-              )}
-
-              {isPageActive("about") && (
-                <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors")}>
-                    <Link href="/about">
-                      <div className="flex items-center gap-1.5">
-                        <Info className="h-4 w-4" />
-                        About
-                      </div>
-                    </Link>
-                  </NavigationMenuLink>
-                </NavigationMenuItem>
-              )}
-
               {isPageActive("contact") && (
                 <NavigationMenuItem>
-                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors")}>
-                    <Link href="/contact">
-                      <div className="flex items-center gap-1.5">
-                        <PhoneCall className="h-4 w-4" />
-                        Contact
-                      </div>
-                    </Link>
+                  <NavigationMenuLink
+                    asChild
+                    className={cn(
+                      navigationMenuTriggerStyle(),
+                      "h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors"
+                    )}
+                  >
+                    <Link href="/contact">Contact</Link>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
               )}
@@ -318,101 +344,130 @@ export function Navbar() {
           </NavigationMenu>
         </div>
 
-        {/* Right Side Controls */}
-        <div className="flex items-center space-x-2 md:space-x-3">
+        {/* Right Controls: Search Modal + Theme + Auth + Mobile Menu */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <GlobalSearch variant="modal" />
           <ThemeToggle />
-          <div className="hidden sm:flex items-center space-x-2 border-l border-gray-200 dark:border-white/10 pl-3">
+
+          <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 dark:border-white/10 pl-2">
             <InstallPWA />
             {user ? (
               <>
                 <NotificationBell user={user} />
-                <Button asChild variant="ghost" className="text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-gold dark:hover:text-upsa-gold font-medium">
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold"
+                >
                   <Link href="/profile">
-                    <UserIcon className="mr-2 h-4 w-4" />
+                    <UserIcon className="mr-1.5 h-3.5 w-3.5" />
                     Profile
                   </Link>
                 </Button>
                 {user.role !== "public" && (
-                  <Button asChild variant="ghost" className="text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-gold dark:hover:text-upsa-gold font-medium">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold"
+                  >
                     <Link href="/dashboard">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      <LayoutDashboard className="mr-1.5 h-3.5 w-3.5" />
                       Dashboard
                     </Link>
                   </Button>
                 )}
-                <Button 
+                <Button
                   onClick={handleLogout}
-                  variant="ghost" 
-                  className="text-gray-600 dark:text-gray-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors"
+                  variant="ghost"
+                  size="sm"
+                  className="text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 text-xs font-medium"
                 >
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <LogOut className="mr-1.5 h-3.5 w-3.5" />
                   Logout
                 </Button>
               </>
             ) : (
               <>
-                <Button asChild variant="ghost" className="text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-gold dark:hover:text-upsa-gold rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer transition-colors">
-                  <Link href="/auth/login" className="flex items-center">
-                    <LogIn className="mr-1.5 h-3.5 w-3.5" />
-                    Login
-                  </Link>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold"
+                >
+                  <Link href="/auth/login">Sign in</Link>
                 </Button>
-                <Button asChild className="bg-upsa-navy dark:bg-upsa-gold text-white dark:text-upsa-navy hover:bg-upsa-gold dark:hover:bg-amber-400 hover:text-upsa-navy transition-colors font-bold rounded-lg px-4 py-2 text-xs cursor-pointer shadow-xs">
-                  <Link href="/auth/register">Register</Link>
+                <Button
+                  asChild
+                  size="sm"
+                  className="bg-upsa-navy dark:bg-upsa-gold text-white dark:text-upsa-navy hover:bg-upsa-navy/90 dark:hover:bg-amber-400 font-bold text-xs px-3.5 rounded-md"
+                >
+                  <Link href="/auth/register">Subscribe</Link>
                 </Button>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="lg:hidden text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-upsa-gold dark:hover:text-upsa-gold"
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden h-11 w-11 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle mobile menu"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
           >
-            <Menu className="h-6 w-6" />
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
       </div>
 
-
-
-
-
-      {/* Mobile Drawer Overlay & Content */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white dark:bg-[#060D1A] border-t border-gray-200 dark:border-white/10 px-4 py-6 space-y-4 shadow-xl animate-in slide-in-from-top duration-300">
-          <nav className="flex flex-col space-y-3">
-            <Link 
-              href="/" 
-              className="flex items-center gap-2 text-upsa-navy dark:text-upsa-gold hover:text-upsa-gold dark:hover:text-amber-300 py-2 font-bold transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <HomeIcon className="h-5 w-5" />
-              Home
-            </Link>
-            
-            {/* Category Accordion / List */}
-            <div className="space-y-1">
-              <button 
-                onClick={() => setMobileCategoriesOpen(!mobileCategoriesOpen)}
-                className="w-full flex items-center justify-between text-gray-700 dark:text-gray-200 py-2 hover:text-upsa-navy dark:hover:text-upsa-gold transition-colors"
+        <div className="lg:hidden bg-white dark:bg-[#060D1A] border-t border-slate-200 dark:border-white/10 px-4 py-5 space-y-4 shadow-xl max-h-[82vh] overflow-y-auto">
+          <div className="grid grid-cols-3 gap-2">
+            {editorialSections.map((section) => (
+              <Link
+                key={section.href}
+                href={section.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  "px-3 py-2.5 text-xs font-semibold rounded-md text-center border transition-colors",
+                  pathname === section.href
+                    ? "bg-upsa-navy text-white border-upsa-navy dark:bg-upsa-gold dark:text-upsa-navy dark:border-upsa-gold"
+                    : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
+                )}
               >
-                <div className="flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Categories</span>
-                </div>
-                <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", mobileCategoriesOpen ? "rotate-180" : "")} />
+                {section.label}
+              </Link>
+            ))}
+          </div>
+
+          <nav className="flex flex-col space-y-2 border-t border-slate-100 dark:border-white/10 pt-3">
+            <div>
+              <button
+                type="button"
+                onClick={() => setMobileCategoriesOpen(!mobileCategoriesOpen)}
+                className="w-full flex items-center justify-between text-slate-800 dark:text-slate-200 py-2.5 text-sm font-semibold"
+              >
+                <span className="flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-upsa-navy dark:text-upsa-gold" />
+                  All Categories
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-200",
+                    mobileCategoriesOpen && "rotate-180"
+                  )}
+                />
               </button>
               {mobileCategoriesOpen && (
-                <div className="grid grid-cols-2 gap-2 pt-1 pl-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="grid grid-cols-2 gap-1.5 pt-1 pb-2 pl-6">
                   {categories.map((category) => (
                     <Link
                       key={category.title}
                       href={category.href}
-                      className="text-gray-600 dark:text-gray-300 hover:text-upsa-gold dark:hover:text-upsa-gold text-sm py-1.5 transition-colors font-medium"
+                      className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold text-sm py-1.5"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       {category.title}
@@ -423,24 +478,30 @@ export function Navbar() {
             </div>
 
             {visibleCampusLife.length > 0 && (
-              <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-white/10">
-                <button 
+              <div className="border-t border-slate-100 dark:border-white/10 pt-1">
+                <button
+                  type="button"
                   onClick={() => setMobileCampusLifeOpen(!mobileCampusLifeOpen)}
-                  className="w-full flex items-center justify-between text-gray-700 dark:text-gray-200 py-2 hover:text-upsa-navy dark:hover:text-upsa-gold transition-colors"
+                  className="w-full flex items-center justify-between text-slate-800 dark:text-slate-200 py-2.5 text-sm font-semibold"
                 >
-                  <div className="flex items-center gap-2">
-                    <Briefcase className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Campus Life</span>
-                  </div>
-                  <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", mobileCampusLifeOpen ? "rotate-180" : "")} />
+                  <span className="flex items-center gap-2">
+                    <Briefcase className="h-4 w-4 text-upsa-navy dark:text-upsa-gold" />
+                    Campus Life
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 transition-transform duration-200",
+                      mobileCampusLifeOpen && "rotate-180"
+                    )}
+                  />
                 </button>
                 {mobileCampusLifeOpen && (
-                  <div className="grid grid-cols-2 gap-2 pt-1 pl-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="grid grid-cols-2 gap-1.5 pt-1 pb-2 pl-6">
                     {visibleCampusLife.map((feature) => (
                       <Link
                         key={feature.title}
                         href={feature.href}
-                        className="text-gray-600 dark:text-gray-300 hover:text-upsa-gold dark:hover:text-upsa-gold text-sm py-1.5 transition-colors font-medium"
+                        className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold text-sm py-1.5"
                         onClick={() => setMobileMenuOpen(false)}
                       >
                         {feature.title}
@@ -452,24 +513,30 @@ export function Navbar() {
             )}
 
             {visibleCommunity.length > 0 && (
-              <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-white/10">
-                <button 
+              <div className="border-t border-slate-100 dark:border-white/10 pt-1">
+                <button
+                  type="button"
                   onClick={() => setMobileCommunityOpen(!mobileCommunityOpen)}
-                  className="w-full flex items-center justify-between text-gray-700 dark:text-gray-200 py-2 hover:text-upsa-navy dark:hover:text-upsa-gold transition-colors"
+                  className="w-full flex items-center justify-between text-slate-800 dark:text-slate-200 py-2.5 text-sm font-semibold"
                 >
-                  <div className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Community</span>
-                  </div>
-                  <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", mobileCommunityOpen ? "rotate-180" : "")} />
+                  <span className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-upsa-navy dark:text-upsa-gold" />
+                    Community
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 transition-transform duration-200",
+                      mobileCommunityOpen && "rotate-180"
+                    )}
+                  />
                 </button>
                 {mobileCommunityOpen && (
-                  <div className="grid grid-cols-2 gap-2 pt-1 pl-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="grid grid-cols-2 gap-1.5 pt-1 pb-2 pl-6">
                     {visibleCommunity.map((feature) => (
                       <Link
                         key={feature.title}
                         href={feature.href}
-                        className="text-gray-600 dark:text-gray-300 hover:text-upsa-gold dark:hover:text-upsa-gold text-sm py-1.5 transition-colors font-medium"
+                        className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold text-sm py-1.5"
                         onClick={() => setMobileMenuOpen(false)}
                       >
                         {feature.title}
@@ -479,95 +546,87 @@ export function Navbar() {
                 )}
               </div>
             )}
-            {isPageActive("advertise") && (
-              <Link 
-                href="/advertise" 
-                className="flex items-center gap-2 text-upsa-navy dark:text-gray-200 hover:text-upsa-gold dark:hover:text-upsa-gold py-2 font-bold transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Megaphone className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                Advertise
-              </Link>
-            )}
-            {isPageActive("about") && (
-              <Link 
-                href="/about" 
-                className="flex items-center gap-2 text-upsa-navy dark:text-gray-200 hover:text-upsa-gold dark:hover:text-upsa-gold py-2 font-bold transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Info className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                About
-              </Link>
-            )}
-            {isPageActive("contact") && (
-              <Link 
-                href="/contact" 
-                className="flex items-center gap-2 text-upsa-navy dark:text-gray-200 hover:text-upsa-gold dark:hover:text-upsa-gold py-2 font-bold transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <PhoneCall className="h-5 w-5 text-upsa-navy dark:text-upsa-gold" />
-                Contact
-              </Link>
-            )}
+
+            <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-white/10 text-sm font-medium">
+              {isPageActive("advertise") && (
+                <Link href="/advertise" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 py-2">
+                  <Megaphone className="h-4 w-4 text-upsa-gold" />
+                  Advertise
+                </Link>
+              )}
+              {isPageActive("about") && (
+                <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 py-2">
+                  <Info className="h-4 w-4 text-upsa-gold" />
+                  About
+                </Link>
+              )}
+              {isPageActive("contact") && (
+                <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 py-2">
+                  <PhoneCall className="h-4 w-4 text-upsa-gold" />
+                  Contact
+                </Link>
+              )}
+            </div>
           </nav>
 
-          {/* User Auth controls inside mobile menu */}
-          <div className="pt-4 border-t border-gray-100 dark:border-white/10 flex flex-col gap-3">
-            {/* Show PWA Install button on mobile without the hidden class */}
+          <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex flex-col gap-2.5">
             <div className="[&>button]:w-full [&>button]:justify-center [&>button]:flex sm:[&>button]:hidden">
               <InstallPWA />
             </div>
             {user ? (
               <>
-                <Button asChild variant="outline" className="w-full bg-transparent text-upsa-navy dark:text-gray-200 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-upsa-gold dark:hover:text-upsa-gold justify-between">
+                <Button asChild variant="outline" className="w-full justify-between">
                   <Link href="/profile?tab=notifications" onClick={() => setMobileMenuOpen(false)}>
                     <span className="flex items-center">
                       <Bell className="mr-2 h-4 w-4" />
                       Notifications
                     </span>
                     {unreadNotifications > 0 && (
-                      <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                      <span className="bg-upsa-gold text-upsa-navy text-[10px] font-bold px-2 py-0.5 rounded-full">
                         {unreadNotifications} new
                       </span>
                     )}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="w-full bg-transparent text-upsa-navy dark:text-gray-200 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-upsa-gold dark:hover:text-upsa-gold">
-                  <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                    <UserIcon className="mr-2 h-4 w-4" />
-                    Profile
-                  </Link>
-                </Button>
-                {user.role !== "public" && (
-                  <Button asChild variant="outline" className="w-full bg-transparent text-upsa-navy dark:text-gray-200 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-upsa-gold dark:hover:text-upsa-gold">
-                    <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
-                      Dashboard
+                <div className="grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline">
+                    <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
+                      <UserIcon className="mr-2 h-4 w-4" />
+                      Profile
                     </Link>
                   </Button>
-                )}
-                <Button 
-                  onClick={() => {
-                    handleLogout();
-                    setMobileMenuOpen(false);
-                  }}
-                  variant="destructive"
-                  className="w-full"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Logout
-                </Button>
+                  {user.role !== "public" ? (
+                    <Button asChild variant="outline">
+                      <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                        <LayoutDashboard className="mr-2 h-4 w-4" />
+                        Dashboard
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => {
+                        handleLogout();
+                        setMobileMenuOpen(false);
+                      }}
+                      variant="destructive"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Logout
+                    </Button>
+                  )}
+                </div>
               </>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <Button asChild variant="outline" className="bg-transparent text-upsa-navy dark:text-gray-200 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-upsa-gold dark:hover:text-upsa-gold">
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button asChild variant="outline">
                   <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
-                    Login
+                    <LogIn className="mr-1.5 h-4 w-4" />
+                    Sign in
                   </Link>
                 </Button>
-                <Button asChild className="bg-upsa-navy dark:bg-upsa-gold text-white dark:text-upsa-navy hover:bg-upsa-gold dark:hover:bg-amber-400 hover:text-upsa-navy font-bold">
+                <Button asChild className="bg-upsa-navy dark:bg-upsa-gold text-white dark:text-upsa-navy font-bold">
                   <Link href="/auth/register" onClick={() => setMobileMenuOpen(false)}>
-                    Register
+                    Subscribe
                   </Link>
                 </Button>
               </div>
@@ -575,13 +634,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-
-      {/* Secondary Search Bar Row (Under Nav Buttons) */}
-      <div className="border-t border-gray-200/80 dark:border-white/10 bg-gray-50/80 dark:bg-[#060D1A]/90 py-2 px-4 shadow-2xs flex justify-center backdrop-blur-md">
-        <div className="container px-4 flex justify-center w-full max-w-3xl">
-          <GlobalSearch className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 bg-white dark:bg-[#0C1729] hover:bg-gray-50 dark:hover:bg-[#111F36] rounded-full border border-gray-200 dark:border-white/10 transition-colors w-full focus-within:ring-2 focus-within:ring-upsa-navy/20 dark:focus-within:ring-upsa-gold/30 shadow-xs" inputClassName="flex-1 bg-transparent border-0 outline-none text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 text-sm" />
-        </div>
-      </div>
     </header>
   );
 }
@@ -597,19 +649,21 @@ const ListItem = React.forwardRef<
           ref={ref}
           href={props.href ?? "#"}
           className={cn(
-            "group flex items-start select-none space-x-4 rounded-xl p-3 no-underline outline-none transition-all duration-200 hover:bg-gray-100/70 dark:hover:bg-white/5 focus:bg-gray-100/70 dark:focus:bg-white/5 active:scale-[0.98] bg-transparent w-full",
+            "group flex items-start select-none gap-3 rounded-md p-2.5 no-underline outline-none transition-colors hover:bg-slate-100 dark:hover:bg-white/5 focus:bg-slate-100 dark:focus:bg-white/5 w-full",
             className
           )}
           {...props}
         >
           {Icon && (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-[#111F36] shadow-sm ring-1 ring-gray-200/50 dark:ring-white/10 text-gray-500 dark:text-gray-300 group-hover:bg-upsa-navy group-hover:text-upsa-gold dark:group-hover:bg-upsa-gold dark:group-hover:text-upsa-navy group-hover:ring-upsa-navy dark:group-hover:ring-upsa-gold transition-all duration-300">
-              <Icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 dark:bg-[#111F36] text-slate-600 dark:text-slate-300 group-hover:bg-upsa-navy group-hover:text-upsa-gold dark:group-hover:bg-upsa-gold dark:group-hover:text-upsa-navy transition-colors">
+              <Icon className="h-4 w-4" aria-hidden="true" />
             </div>
           )}
-          <div className="space-y-1 pt-0.5 w-full text-left">
-            <div className="text-sm font-bold tracking-tight leading-none text-gray-900 dark:text-white group-hover:text-upsa-navy dark:group-hover:text-upsa-gold transition-colors">{title}</div>
-            <p className="line-clamp-2 text-xs font-medium leading-relaxed text-gray-500 dark:text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors">
+          <div className="space-y-0.5 text-left min-w-0">
+            <div className="text-sm font-semibold leading-tight text-slate-900 dark:text-white group-hover:text-upsa-navy dark:group-hover:text-upsa-gold transition-colors">
+              {title}
+            </div>
+            <p className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
               {children}
             </p>
           </div>

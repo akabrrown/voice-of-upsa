@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Eye } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { getPublicClient } from "@/lib/supabase/admin";
 import { NewsletterForm } from "./NewsletterForm";
 import { UpcomingHolidayWidget } from "@/components/holidays/UpcomingHolidayWidget";
 
-const TRENDING_COLUMNS = "id, title, slug, view_count, categories(name)";
+const TRENDING_COLUMNS = "id, title, slug, published_at, categories(name)";
 
 export async function TrendingSidebar() {
   const supabase = getPublicClient();
   const oneWeekAgo = new Date();
   oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
-  const { data: trendingArticles } = await supabase
+  let { data: trendingArticles } = await supabase
     .from("articles")
     .select(TRENDING_COLUMNS)
     .eq("status", "published")
@@ -20,52 +19,72 @@ export async function TrendingSidebar() {
     .order("view_count", { ascending: false })
     .limit(5);
 
+  if (!trendingArticles || trendingArticles.length === 0) {
+    const { data: fallbackTrending } = await supabase
+      .from("articles")
+      .select(TRENDING_COLUMNS)
+      .eq("status", "published")
+      .order("view_count", { ascending: false })
+      .limit(5);
+    trendingArticles = fallbackTrending;
+  }
+
   return (
     <aside className="space-y-8">
       {/* Upcoming Ghana Public Holiday Countdown */}
       <UpcomingHolidayWidget />
 
-      {/* Trending Articles */}
-      <div className="bg-gray-50 dark:bg-[#0C1729] rounded-xl p-6 border border-gray-100 dark:border-white/10">
-        <div className="flex items-center space-x-2 mb-6 border-b border-gray-200 dark:border-white/10 pb-4">
-          <TrendingUp className="h-5 w-5 text-upsa-gold" />
-          <h2 className="text-lg font-bold text-upsa-navy dark:text-white uppercase tracking-tight">Trending This Week</h2>
+      {/* Most Read Ranking (Clean editorial hairline list without public view count exposure) */}
+      <div className="border-t-2 border-upsa-navy dark:border-upsa-gold pt-3">
+        <div className="flex items-center gap-2 mb-4">
+          <TrendingUp className="h-4 w-4 text-upsa-gold" aria-hidden="true" />
+          <h2 className="font-serif text-xl font-bold text-upsa-navy dark:text-white tracking-tight">
+            Most Read
+          </h2>
         </div>
-        
-        <div className="space-y-6">
+
+        <ol className="divide-y divide-slate-200 dark:divide-white/10">
           {trendingArticles && trendingArticles.length > 0 ? (
-            trendingArticles.map((article, index) => (
-              <div key={article.id} className="flex space-x-4 items-start group">
-                <span className="text-3xl font-black text-slate-300 dark:text-slate-700 group-hover:text-upsa-gold dark:group-hover:text-upsa-gold transition-colors leading-none select-none">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className="space-y-1">
-                  <Badge variant="outline" className="text-[10px] uppercase h-5 text-upsa-gold border-upsa-gold/30">
-                    {(article as any).categories?.name || (Array.isArray((article as any).categories) ? (article as any).categories[0]?.name : null) || "News"}
-                  </Badge>
-                  <Link href={`/articles/${article.slug}`}>
-                    <h3 className="text-sm font-bold text-upsa-navy dark:text-white line-clamp-2 hover:text-upsa-gold dark:hover:text-upsa-gold transition-colors leading-tight">
-                      {article.title}
-                    </h3>
+            trendingArticles.map((article: any, index: number) => {
+              const categoryName =
+                article.categories?.name ||
+                (Array.isArray(article.categories) ? article.categories[0]?.name : null) ||
+                "News";
+
+              return (
+                <li key={article.id} className="py-3.5 first:pt-1 last:pb-1">
+                  <Link href={`/articles/${article.slug}`} className="group flex items-start gap-3.5">
+                    <span className="font-serif text-xl font-bold tabular-nums text-upsa-gold/90 leading-snug shrink-0 w-5">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        {categoryName}
+                      </span>
+                      <h3 className="font-serif text-sm font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-upsa-navy dark:group-hover:text-upsa-gold transition-colors leading-snug">
+                        {article.title}
+                      </h3>
+                    </div>
                   </Link>
-                  <div className="flex items-center text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <Eye className="h-3.5 w-3.5 mr-1" />
-                    {article.view_count || 0} views
-                  </div>
-                </div>
-              </div>
-            ))
+                </li>
+              );
+            })
           ) : (
-            <p className="text-slate-500 dark:text-slate-400 italic text-sm">No trending articles yet.</p>
+            <li className="py-4 text-slate-500 dark:text-slate-400 italic text-sm">
+              No trending articles yet.
+            </li>
           )}
-        </div>
+        </ol>
       </div>
 
       {/* Newsletter Signup */}
-      <div className="bg-upsa-navy dark:bg-[#0A1628] rounded-2xl p-6 text-white overflow-hidden relative shadow-lg border border-white/10">
-        <div className="absolute -right-10 -bottom-10 w-32 h-32 bg-upsa-gold rounded-full opacity-10 pointer-events-none" />
-        <h3 className="text-lg font-bold mb-1 relative z-10 text-white">Stay In The Loop!</h3>
-        <p className="text-xs text-slate-300 mb-4 relative z-10 leading-relaxed">Subscribe to the official Voice of UPSA weekly digest for academics, SRC news, and campus events.</p>
+      <div className="bg-upsa-navy dark:bg-[#0A1628] rounded-md p-6 text-white border border-upsa-navy dark:border-white/10">
+        <h3 className="font-serif text-lg font-bold mb-1 text-white">
+          The Friday Briefing
+        </h3>
+        <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+          Campus news, SRC policy updates, and academic deadlines sent weekly.
+        </p>
         <NewsletterForm />
       </div>
     </aside>

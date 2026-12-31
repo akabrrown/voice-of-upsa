@@ -25,7 +25,7 @@ export function ArticleContent({ content }: ArticleContentProps) {
 
   return (
     <div
-      className="prose prose-lg max-w-none whitespace-pre-wrap prose-headings:text-upsa-navy dark:prose-headings:text-white prose-headings:font-black prose-p:text-gray-600 dark:prose-p:text-slate-300 prose-p:leading-relaxed prose-a:text-upsa-gold dark:prose-a:text-upsa-gold prose-strong:text-upsa-navy dark:prose-strong:text-white prose-blockquote:border-upsa-gold prose-blockquote:bg-gray-50 dark:prose-blockquote:bg-white/5 dark:prose-blockquote:text-slate-200 prose-blockquote:rounded-r-xl dark:prose-invert"
+      className="prose prose-lg max-w-[68ch] text-[17px] md:text-[18px] leading-[1.78] prose-headings:font-serif prose-headings:text-upsa-navy dark:prose-headings:text-white prose-headings:font-bold prose-headings:tracking-tight prose-p:text-slate-700 dark:prose-p:text-slate-200 prose-a:text-upsa-navy dark:prose-a:text-upsa-gold prose-a:underline prose-a:underline-offset-4 prose-strong:text-slate-900 dark:prose-strong:text-white prose-blockquote:border-l-2 prose-blockquote:border-upsa-gold prose-blockquote:pl-5 prose-blockquote:not-italic prose-blockquote:font-serif prose-blockquote:text-slate-700 dark:prose-blockquote:text-slate-200 prose-img:rounded-md dark:prose-invert"
       dangerouslySetInnerHTML={{ __html: sanitizedContent }}
     />
   );

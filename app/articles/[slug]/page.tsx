@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
@@ -199,8 +198,18 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const authorAvatar = isGuestAuthor ? null : (dbArticle.profiles?.avatar_url || null);
   const publisherName = (dbArticle as any).publisher?.full_name || null;
 
+  const plainTextWords = (dbArticle.content || "")
+    .replace(/<[^>]*>/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readingTimeMinutes =
+    dbArticle.reading_time_minutes || Math.max(1, Math.ceil(plainTextWords / 220));
+
   const article = {
     title: dbArticle.title,
+    excerpt: dbArticle.excerpt?.trim() || null,
+    readingTime: readingTimeMinutes,
     category: dbArticle.categories?.name || "News",
     categorySlug: dbArticle.categories?.slug || "news",
     date: dbArticle.published_at ? new Date(dbArticle.published_at).toLocaleDateString("en-US", {
@@ -218,6 +227,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     },
     publisherName,
     coverImage: dbArticle.cover_image_url || "https://images.unsplash.com/photo-1523050335102-c32509142279?q=80&w=2000",
+    coverImageAlt: dbArticle.cover_image_alt?.trim() || null,
     content: dbArticle.content,
   };
 
@@ -276,76 +286,99 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <article className="pt-10 pb-20">
           <div className="container mx-auto px-4 max-w-7xl">
             {/* Main Editorial Grid: Content (8 cols) + Sticky Trending Sidebar (4 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 max-w-7xl mx-auto">
-              <div className="lg:col-span-8 space-y-8">
-                {/* Header: Breadcrumbs, Badge, Title & Meta */}
-                <div className="space-y-4 text-left">
-                  <nav className="flex items-center justify-start space-x-2 text-sm text-slate-500 dark:text-slate-400 font-medium">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 max-w-7xl mx-auto">
+              <div className="lg:col-span-8 space-y-7">
+                {/* Header: Breadcrumbs, Category, Headline, Standfirst & Byline */}
+                <div className="space-y-4 text-left border-b border-slate-200 dark:border-white/10 pb-6">
+                  <nav aria-label="Breadcrumb" className="flex items-center justify-start gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold">
                     <Link href="/" className="hover:text-upsa-navy dark:hover:text-upsa-gold transition-colors">Home</Link>
-                    <span>/</span>
-                    <Link href={`/categories/${article.categorySlug}`} className="hover:text-upsa-navy dark:hover:text-upsa-gold transition-colors">{article.category}</Link>
+                    <span aria-hidden="true">/</span>
+                    <Link href={`/categories/${article.categorySlug}`} className="text-upsa-navy dark:text-upsa-gold hover:underline">
+                      {article.category}
+                    </Link>
                   </nav>
 
-                  <Badge className="bg-upsa-gold text-upsa-navy dark:text-upsa-navy font-bold uppercase tracking-widest text-[10px]">
-                    {article.category}
-                  </Badge>
-
-                  <h1 className="text-3xl md:text-5xl font-black text-black dark:text-white leading-tight tracking-tight text-left">
+                  <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-slate-950 dark:text-white leading-[1.12] tracking-tight text-left">
                     {article.title}
                   </h1>
 
-                  <div className="flex flex-wrap items-center justify-start gap-4 sm:gap-6 pt-2 text-sm text-slate-600 dark:text-slate-300 pb-2">
-                    <div className="flex items-center">
-                      <UserAvatar
-                        src={article.author.avatar}
-                        name={article.author.name}
-                        size="md"
-                        className="mr-3 border border-gray-200 dark:border-white/10"
-                      />
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-slate-500 dark:text-slate-400">By</span>
-                          <span className="font-bold text-upsa-navy dark:text-white">{article.author.name}</span>
-                        </div>
-                        {article.author.role && (
-                          <span className="text-xs text-slate-500 dark:text-slate-400 block font-medium">
-                            {article.author.role}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <span className="flex items-center"><Calendar className="h-4 w-4 mr-1.5 text-upsa-gold" /> {article.date}</span>
+                  {article.excerpt && (
+                    <p className="text-lg md:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-[65ch] font-normal">
+                      {article.excerpt}
+                    </p>
+                  )}
 
-                    {article.publisherName && article.publisherName !== article.author.name && (
-                      <span className="hidden sm:inline-flex items-center text-xs text-slate-500 dark:text-slate-400">
-                        Published by <span className="font-semibold text-slate-700 dark:text-slate-200 ml-1">{article.publisherName}</span>
-                      </span>
-                    )}
-                    <div className="flex-1 hidden md:block" />
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-2 text-sm text-slate-600 dark:text-slate-300">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <div className="flex items-center">
+                        <UserAvatar
+                          src={article.author.avatar}
+                          name={article.author.name}
+                          size="md"
+                          className="mr-3 border border-slate-200 dark:border-white/10"
+                        />
+                        <div>
+                          <div className="text-sm font-bold text-slate-900 dark:text-white">
+                            By {article.author.name}
+                          </div>
+                          {article.author.role && (
+                            <span className="text-xs text-slate-500 dark:text-slate-400 block">
+                              {article.author.role}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-upsa-gold" aria-hidden="true" />
+                          {article.date}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-upsa-gold" aria-hidden="true" />
+                          {article.readingTime} min read
+                        </span>
+                      </div>
+
+                      {article.publisherName && article.publisherName !== article.author.name && (
+                        <span className="hidden sm:inline-flex items-center text-xs text-slate-500 dark:text-slate-400">
+                          Edited by <span className="font-semibold text-slate-700 dark:text-slate-200 ml-1">{article.publisherName}</span>
+                        </span>
+                      )}
+                    </div>
+
                     <ArticleActions slug={slug} title={article.title} articleId={dbArticle.id} />
                   </div>
                 </div>
-                {/* Cover Image */}
-                <div className="relative aspect-video md:aspect-[16/9] w-full rounded-2xl overflow-hidden shadow-xl border border-gray-100 dark:border-white/10">
-                  <Image
-                    src={article.coverImage}
-                    alt={article.title}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 800px"
-                    className="object-cover"
-                    priority
-                  />
-                </div>
+
+                {/* Cover Image with Caption */}
+                <figure className="space-y-2">
+                  <div className="relative aspect-video md:aspect-[16/9] w-full rounded-md overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-900">
+                    <Image
+                      src={article.coverImage}
+                      alt={article.coverImageAlt || article.title}
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 800px"
+                      className="object-cover"
+                      priority
+                    />
+                  </div>
+                  {article.coverImageAlt && article.coverImageAlt !== article.title && (
+                    <figcaption className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {article.coverImageAlt}
+                    </figcaption>
+                  )}
+                </figure>
 
                 {/* Article Content */}
                 <ArticleContent content={article.content} />
 
                 {/* Article Reactions */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 py-6 border-y border-gray-100 dark:border-white/10 mt-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 py-6 border-y border-slate-200 dark:border-white/10 mt-8">
                   <ArticleReactions articleId={dbArticle.id} className="w-full sm:flex-1" />
                   
                   <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Share this story</span>
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Share this story</span>
                     <ShareButtons 
                       url={`${siteUrl}/articles/${slug}`} 
                       title={article.title} 
@@ -353,29 +386,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   </div>
                 </div>
 
-                <div className="mt-12 p-6 md:p-8 bg-gray-50 dark:bg-[#0C1729] rounded-2xl border border-gray-100 dark:border-white/10 flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6">
+                {/* Author Byline Bio (Editorial Rule Frame) */}
+                <div className="py-6 border-b border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center sm:items-start gap-4">
                   <UserAvatar
                     src={article.author.avatar}
                     name={article.author.name}
-                    size="2xl"
-                    className="shrink-0 border-4 border-white dark:border-[#060D1A] shadow-md"
+                    size="xl"
+                    className="shrink-0 border border-slate-200 dark:border-white/10"
                   />
-                  <div className="text-center md:text-left w-full">
-                    <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">
-                      About the Author
-                    </span>
-                    <h4 className="text-lg font-bold text-upsa-navy dark:text-white mb-1">{article.author.name}</h4>
-                    <p className="text-xs uppercase tracking-widest text-upsa-gold font-bold mb-2">
-                      {article.author.role}
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+                  <div className="text-center sm:text-left w-full space-y-1">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2">
+                      <h4 className="font-serif text-lg font-bold text-slate-900 dark:text-white">{article.author.name}</h4>
+                      <span className="text-xs font-semibold text-upsa-gold">
+                        · {article.author.role}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-[60ch]">
                       {article.author.bio}
                     </p>
-                    
                     {article.publisherName && article.publisherName !== article.author.name && (
-                      <div className="mt-4 pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-center md:justify-start gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">Published to Voice of UPSA by:</span> {article.publisherName}
-                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                        Published by <span className="font-semibold text-slate-700 dark:text-slate-200">{article.publisherName}</span>
+                      </p>
                     )}
                   </div>
                 </div>
@@ -384,10 +416,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 <ArticleEndSubscription categoryName={article.category} />
 
                 {/* Comments Section */}
-                <CommentsSection
-                  articleId={dbArticle.id}
-                  allowComments={dbArticle.allow_comments !== false}
-                />
+                <div id="comments" className="scroll-mt-24">
+                  <CommentsSection
+                    articleId={dbArticle.id}
+                    allowComments={dbArticle.allow_comments !== false}
+                  />
+                </div>
               </div>
 
               {/* Sticky Sidebar: Top Trending Stories + Newsletter Form */}

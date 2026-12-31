@@ -2,88 +2,123 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Megaphone } from "lucide-react";
+import { Radio, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-interface NewsItem {
+export interface BreakingNewsItem {
   id: string;
   title: string;
   slug: string;
 }
 
-export function BreakingNews() {
-  const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
-  const supabase = createClient();
+interface BreakingNewsProps {
+  initialItems?: BreakingNewsItem[];
+}
+
+export function BreakingNews({ initialItems }: BreakingNewsProps) {
+  const [newsItems, setNewsItems] = useState<BreakingNewsItem[]>(initialItems || []);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const fetchBreakingNews = async () => {
+    // Skip redundant client fetch when server ISR already supplied verified recent items
+    if (initialItems !== undefined) return;
+
+    const fetchUrgentStories = async () => {
       try {
+        const supabase = createClient();
+        const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
         const { data, error } = await supabase
           .from("articles")
-          .select("id, title, slug")
+          .select("id, title, slug, is_pinned, published_at")
           .eq("status", "published")
+          .or(`is_pinned.eq.true,published_at.gte.${cutoff}`)
           .order("published_at", { ascending: false })
-          .limit(5);
+          .limit(3);
 
-        if (error) throw error;
-
-        if (data) {
+        if (!error && data) {
           setNewsItems(
-            (data as NewsItem[]).map((item: NewsItem) => ({
+            data.map((item: any) => ({
               id: item.id,
               title: item.title,
               slug: item.slug,
             }))
           );
         }
-      } catch (err) {
-        console.error("Error fetching breaking news:", err);
+      } catch {
+        // Non-blocking fallback
       }
     };
 
-    fetchBreakingNews();
-  }, [supabase]);
+    fetchUrgentStories();
+  }, [initialItems]);
 
-  if (newsItems.length === 0) {
+  useEffect(() => {
+    if (newsItems.length <= 1 || dismissed) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % newsItems.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [newsItems.length, dismissed]);
+
+  if (dismissed || newsItems.length === 0) {
     return null;
   }
 
-  // Duplicate items heavily to ensure they exceed screen width
-  const repeatedItems = Array(10).fill(newsItems).flat();
+  const current = newsItems[activeIndex % newsItems.length];
 
   return (
-    <div className="sticky top-20 z-40 bg-upsa-gold text-upsa-navy py-2 overflow-hidden border-b border-upsa-navy/10 shadow-sm">
-      <div className="container mx-auto px-4 flex items-center">
-        <div className="flex items-center font-bold text-xs uppercase tracking-widest mr-4 whitespace-nowrap bg-upsa-gold relative z-10 pr-2">
-          <Megaphone className="h-4 w-4 mr-2" />
-          Breaking News
+    <div
+      role="region"
+      aria-label="Urgent campus updates"
+      className="bg-upsa-navy dark:bg-[#0B1628] text-white border-b border-upsa-gold/30"
+    >
+      <div className="container mx-auto px-4 h-10 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-upsa-gold text-upsa-navy text-[11px] font-extrabold uppercase tracking-wider rounded-sm shrink-0">
+            <Radio className="h-3 w-3" aria-hidden="true" />
+            <span>Latest</span>
+          </span>
+          <Link
+            href={`/articles/${current.slug}`}
+            className="text-xs sm:text-sm font-medium text-white hover:text-upsa-gold transition-colors truncate"
+          >
+            {current.title}
+          </Link>
         </div>
-        <div className="flex-1 overflow-hidden flex relative h-6 items-center [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div className="flex whitespace-nowrap animate-marquee hover:[animation-play-state:paused]">
-            <div className="flex items-center shrink-0 min-w-full justify-around">
-              {repeatedItems.map((item, index) => (
-                <Link
-                  key={`${item.id}-${index}`}
-                  href={`/articles/${item.slug}`}
-                  className="inline-block text-sm font-medium mx-6 hover:underline focus:outline-none"
-                >
-                  {item.title}
-                </Link>
-              ))}
-            </div>
-            <div className="flex items-center shrink-0 min-w-full justify-around" aria-hidden="true">
-              {repeatedItems.map((item, index) => (
-                <Link
-                  key={`${item.id}-dup-${index}`}
-                  href={`/articles/${item.slug}`}
-                  className="inline-block text-sm font-medium mx-6 hover:underline focus:outline-none"
-                  tabIndex={-1}
-                >
-                  {item.title}
-                </Link>
-              ))}
-            </div>
-          </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {newsItems.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveIndex((prev) => (prev - 1 + newsItems.length) % newsItems.length)
+                }
+                aria-label="Previous update"
+                className="p-1.5 text-slate-300 hover:text-white rounded transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveIndex((prev) => (prev + 1) % newsItems.length)}
+                aria-label="Next update"
+                className="p-1.5 text-slate-300 hover:text-white rounded transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss update bar"
+            className="p-1.5 text-slate-300 hover:text-white rounded transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </div>

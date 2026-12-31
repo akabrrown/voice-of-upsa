@@ -4,6 +4,8 @@ import { Users, Target, ShieldCheck, Award, FileText, Download } from "lucide-re
 import { AboutSlideshow } from "@/components/about/AboutSlideshow";
 import { getPublicClient } from "@/lib/supabase/admin";
 import { PageStatusGate } from "@/components/shared/PageStatusGate";
+import { ReviewMarquee } from "@/components/reviews/ReviewMarquee";
+import { SubmitReviewModal } from "@/components/reviews/SubmitReviewModal";
 
 export const metadata: Metadata = {
   title: "About Us | Voice of UPSA",
@@ -97,7 +99,7 @@ export default async function AboutPage() {
             {teamMembers && teamMembers.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {teamMembers.map((member: any) => (
-                  <div key={member.id || member.name} className="bg-white dark:bg-[#0C1729] p-7 rounded-2xl border border-gray-100 dark:border-white/10 shadow-sm hover:shadow-md hover:border-gray-200 dark:hover:border-white/20 transition-all duration-200 flex flex-col items-center">
+                  <div key={member.id || member.name} className="bg-white dark:bg-[#0C1729] p-7 rounded-lg border border-gray-100 dark:border-white/10 shadow-sm hover:shadow-md hover:border-gray-200 dark:hover:border-white/20 transition-shadow duration-200 flex flex-col items-center">
                     <div className="relative w-24 h-24 mx-auto mb-5 rounded-full overflow-hidden border-2 border-upsa-gold shadow-sm bg-gray-50 dark:bg-white/5 shrink-0">
                       <Image 
                         src={member.image_url || "/logo.png"} 
@@ -149,7 +151,7 @@ export default async function AboutPage() {
                     href={doc.file_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex flex-col p-6 border border-gray-100 dark:border-white/10 rounded-2xl hover:border-upsa-gold/30 hover:shadow-xl transition-all duration-300 bg-gray-50/50 dark:bg-[#0C1729] hover:bg-white dark:hover:bg-[#111F36]"
+                    className="group flex flex-col p-6 border border-gray-100 dark:border-white/10 rounded-lg hover:border-upsa-gold/30 hover:shadow-xl transition-colors duration-300 bg-gray-50/50 dark:bg-[#0C1729] hover:bg-white dark:hover:bg-[#111F36]"
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="p-3 bg-white dark:bg-white/10 rounded-xl shadow-sm text-upsa-gold group-hover:bg-upsa-gold group-hover:text-white transition-colors">
@@ -176,6 +178,22 @@ export default async function AboutPage() {
               </div>
             )}
           </div>
+        </section>
+
+        {/* Reader Reviews & Community Feedback */}
+        <section className="border-t border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-[#081121] pt-14 pb-10">
+          <div className="container mx-auto px-4 mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-3xl font-bold text-upsa-navy dark:text-white mb-2">
+                What Our Readers Say
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Join the conversation and share your experience with Voice of UPSA.
+              </p>
+            </div>
+            <SubmitReviewModal />
+          </div>
+          <ReviewMarquee />
         </section>
 
       </main>

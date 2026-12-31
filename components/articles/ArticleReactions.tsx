@@ -202,7 +202,7 @@ export function ArticleReactions({ articleId, className }: ArticleReactionsProps
                 onClick={() => handleReact(type)}
                 aria-pressed={isSelected}
                 aria-label={`${label} reaction (${count} recorded)`}
-                className={`min-h-[42px] min-w-[48px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${
+                className={`min-h-[42px] min-w-[48px] flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${
                   isSelected
                     ? `${activeColor} ring-2 ring-upsa-gold/30 shadow-sm scale-105`
                     : "bg-white dark:bg-[#0C1729] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10"

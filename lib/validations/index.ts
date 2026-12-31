@@ -37,3 +37,11 @@ export const profileSchema = z.object({
   bio: z.string().max(500).optional(),
   social_links: z.record(z.string(), z.string().url()).optional(),
 });
+
+export const newsletterSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Please enter your email address.")
+    .email("Please enter a valid email address."),
+});
