@@ -39,6 +39,7 @@ import {
   Briefcase,
   Users,
   ChevronDown,
+  ArrowRight,
 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 import { InstallPWA } from "./InstallPWA";
@@ -54,9 +55,6 @@ interface AuthenticatedUser extends User {
 const editorialSections = [
   { label: "Top Stories", href: "/" },
   { label: "News", href: "/categories/news" },
-  { label: "Academics", href: "/categories/academics" },
-  { label: "Politics", href: "/categories/politics" },
-  { label: "Sports", href: "/categories/sports" },
   { label: "Opinions", href: "/categories/opinions" },
 ];
 
@@ -79,11 +77,21 @@ export function Navbar() {
   const [mobileCampusLifeOpen, setMobileCampusLifeOpen] = React.useState(false);
   const [mobileCommunityOpen, setMobileCommunityOpen] = React.useState(false);
   const [editionDate, setEditionDate] = React.useState<string>("");
+  const [isScrolled, setIsScrolled] = React.useState(false);
   const supabase = createClient();
   const router = useRouter();
   const pathname = usePathname();
 
   const { campusLifeNav: visibleCampusLife, communityNav: visibleCommunity, isPageActive } = useSitePages();
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   React.useEffect(() => {
     setEditionDate(
@@ -173,9 +181,23 @@ export function Navbar() {
   const utilityVerticals = [...visibleCampusLife, ...visibleCommunity].slice(0, 6);
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-[#060D1A]/95 backdrop-blur-md border-b border-slate-200 dark:border-white/10 text-slate-900 dark:text-slate-100">
+    <header
+      className={cn(
+        "sticky top-0 z-50 w-full backdrop-blur-md border-b text-slate-900 dark:text-slate-100 transition-colors duration-200",
+        isScrolled
+          ? "bg-white/95 dark:bg-[#060D1A]/95 border-slate-200 dark:border-white/15 shadow-xs"
+          : "bg-white/70 dark:bg-[#060D1A]/70 border-slate-200/60 dark:border-white/10"
+      )}
+    >
       {/* Slim Top Edition & Vertical Utility Bar (Desktop) */}
-      <div className="hidden lg:block border-b border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#081121]">
+      <div
+        className={cn(
+          "hidden lg:block border-b transition-colors duration-200",
+          isScrolled
+            ? "border-slate-200/80 dark:border-white/10 bg-slate-50/95 dark:bg-[#081121]/95"
+            : "border-slate-200/50 dark:border-white/10 bg-slate-50/70 dark:bg-[#081121]/70"
+        )}
+      >
         <div className="container mx-auto px-4 h-8 flex items-center justify-between text-[11px]">
           <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400 font-medium">
             <span>{editionDate || "Accra Campus Edition"}</span>
@@ -262,66 +284,131 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
+                <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
                   Sections
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div className="w-[560px] p-4 bg-white dark:bg-[#0C1729] shadow-xl rounded-lg border border-slate-200 dark:border-white/10 grid grid-cols-2 gap-1">
-                    {categories.map((category) => (
-                      <ListItem
-                        key={category.title}
-                        title={category.title}
-                        href={category.href}
-                        icon={category.icon}
-                      >
-                        {category.description}
-                      </ListItem>
-                    ))}
+                  <div className="w-[min(780px,92vw)] overflow-hidden rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0C1729] shadow-xl grid grid-cols-12">
+                    <div className="col-span-4 bg-slate-50 dark:bg-[#081121] border-r border-slate-200 dark:border-white/10 p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <h3 className="font-serif text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                          Editorial Desks
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          Campus reporting, governance briefs, student columns, and athletics from across UPSA.
+                        </p>
+                      </div>
+                      <NavigationMenuLink asChild>
+                        <Link
+                          href="/categories/all"
+                          className="inline-flex items-center justify-between gap-2 rounded-md bg-upsa-navy dark:bg-upsa-gold px-3.5 py-2 text-xs font-semibold text-white dark:text-upsa-navy hover:opacity-90 transition-opacity w-full"
+                        >
+                          <span>Browse Full Archive</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </Link>
+                      </NavigationMenuLink>
+                    </div>
+                    <ul className="col-span-8 p-4 grid grid-cols-2 gap-1.5">
+                      {categories.map((category) => (
+                        <ListItem
+                          key={category.title}
+                          title={category.title}
+                          href={category.href}
+                          icon={category.icon}
+                        >
+                          {category.description}
+                        </ListItem>
+                      ))}
+                    </ul>
                   </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>
 
-              {(visibleCampusLife.length > 0 || visibleCommunity.length > 0) && (
+              {visibleCampusLife.length > 0 && (
                 <NavigationMenuItem>
-                  <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
-                    Campus Hub
+                  <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
+                    Campus Life
                   </NavigationMenuTrigger>
                   <NavigationMenuContent>
-                    <div className="w-[620px] p-4 bg-white dark:bg-[#0C1729] shadow-xl rounded-lg border border-slate-200 dark:border-white/10 grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2.5 mb-2">
-                          Campus Life
-                        </p>
-                        <ul className="space-y-1">
-                          {visibleCampusLife.map((feature) => (
-                            <ListItem
-                              key={feature.title}
-                              title={feature.title}
-                              href={feature.href}
-                              icon={feature.icon}
+                    <div className="w-[min(700px,92vw)] overflow-hidden rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0C1729] shadow-xl grid grid-cols-12">
+                      <div className="col-span-4 bg-slate-50 dark:bg-[#081121] border-r border-slate-200 dark:border-white/10 p-5 flex flex-col justify-between gap-4">
+                        <div>
+                          <h3 className="font-serif text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                            Student Utilities
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                            Verified campus directories, handbook guides, student jobs, and marketplace listings.
+                          </p>
+                        </div>
+                        {isPageActive("advertise") && (
+                          <NavigationMenuLink asChild>
+                            <Link
+                              href="/advertise"
+                              className="inline-flex items-center justify-between gap-2 rounded-md border border-slate-300 dark:border-white/20 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors w-full"
                             >
-                              {feature.description}
-                            </ListItem>
-                          ))}
-                        </ul>
+                              <span>Promote on Campus</span>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            </Link>
+                          </NavigationMenuLink>
+                        )}
                       </div>
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2.5 mb-2">
-                          Community &amp; Media
-                        </p>
-                        <ul className="space-y-1">
-                          {visibleCommunity.map((feature) => (
-                            <ListItem
-                              key={feature.title}
-                              title={feature.title}
-                              href={feature.href}
-                              icon={feature.icon}
+                      <ul className="col-span-8 p-4 grid grid-cols-2 gap-1.5 content-start">
+                        {visibleCampusLife.map((feature) => (
+                          <ListItem
+                            key={feature.title}
+                            title={feature.title}
+                            href={feature.href}
+                            icon={feature.icon}
+                          >
+                            {feature.description}
+                          </ListItem>
+                        ))}
+                      </ul>
+                    </div>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              )}
+
+              {visibleCommunity.length > 0 && (
+                <NavigationMenuItem>
+                  <NavigationMenuTrigger className="h-8 px-2.5 text-xs bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/10 hover:text-upsa-navy dark:hover:text-upsa-gold font-semibold transition-colors">
+                    Community
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <div className="w-[min(700px,92vw)] overflow-hidden rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#0C1729] shadow-xl grid grid-cols-12">
+                      <div className="col-span-4 bg-slate-50 dark:bg-[#081121] border-r border-slate-200 dark:border-white/10 p-5 flex flex-col justify-between gap-4">
+                        <div>
+                          <h3 className="font-serif text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                            Voices &amp; Media
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                            Campus podcasts, photo essays, live student polls, and community discussions.
+                          </p>
+                        </div>
+                        {isPageActive("about") && (
+                          <NavigationMenuLink asChild>
+                            <Link
+                              href="/about"
+                              className="inline-flex items-center justify-between gap-2 rounded-md border border-slate-300 dark:border-white/20 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors w-full"
                             >
-                              {feature.description}
-                            </ListItem>
-                          ))}
-                        </ul>
+                              <span>Meet the Newsroom</span>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            </Link>
+                          </NavigationMenuLink>
+                        )}
                       </div>
+                      <ul className="col-span-8 p-4 grid grid-cols-2 gap-1.5 content-start">
+                        {visibleCommunity.map((feature) => (
+                          <ListItem
+                            key={feature.title}
+                            title={feature.title}
+                            href={feature.href}
+                            icon={feature.icon}
+                          >
+                            {feature.description}
+                          </ListItem>
+                        ))}
+                      </ul>
                     </div>
                   </NavigationMenuContent>
                 </NavigationMenuItem>
