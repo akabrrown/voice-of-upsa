@@ -1,31 +1,33 @@
 "use client";
 
 import { useSyncExternalStore, useMemo, useCallback } from "react";
-import { createClient } from "@/lib/supabase/client";
 import {
   SitePageConfig,
   DEFAULT_SITE_PAGES,
-  mergeWithDefaults,
   getPageIcon,
 } from "@/lib/site-pages";
-import type { RealtimeChannel } from "@supabase/supabase-js";
+import { dedupedClientFetch } from "@/lib/utils/dedupe";
 
 interface SitePagesState {
   pages: SitePageConfig[];
   isLoading: boolean;
 }
 
+const SESSION_CACHE_KEY = "vou_site_pages_cache_v1";
+const SESSION_CACHE_TTL_MS = 5 * 60 * 1000;
+const SITE_PAGES_UPDATED_EVENT = "vou:site-pages-updated";
+
 // Module-level singleton store so Navbar, Footer, PageStatusGate, and Admin
-// share the same single subscription and in-memory cache without duplicate sockets or channel collision errors.
+// share one cached copy without opening per-visitor Supabase Realtime sockets.
 let globalState: SitePagesState = {
   pages: DEFAULT_SITE_PAGES,
-  isLoading: true,
+  isLoading: false,
 };
 
 const listeners = new Set<() => void>();
-let activeChannel: RealtimeChannel | null = null;
 let isFetching = false;
 let hasInitiatedFetch = false;
+let hasBoundEvents = false;
 
 function emitChange() {
   listeners.forEach((listener) => {
@@ -37,41 +39,74 @@ function emitChange() {
   });
 }
 
-export async function fetchSitePages(): Promise<SitePageConfig[]> {
+function readSessionCache(): SitePageConfig[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { pages?: SitePageConfig[]; expiresAt?: number };
+    if (
+      Array.isArray(parsed?.pages) &&
+      parsed.pages.length > 0 &&
+      typeof parsed.expiresAt === "number" &&
+      Date.now() < parsed.expiresAt
+    ) {
+      return parsed.pages;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
+
+function writeSessionCache(pages: SitePageConfig[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(
+      SESSION_CACHE_KEY,
+      JSON.stringify({
+        pages,
+        expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function fetchSitePages(bypassCache = false): Promise<SitePageConfig[]> {
   if (typeof window === "undefined") {
     return DEFAULT_SITE_PAGES;
   }
+
+  if (!bypassCache) {
+    const cached = readSessionCache();
+    if (cached) {
+      globalState = { pages: cached, isLoading: false };
+      emitChange();
+      return globalState.pages;
+    }
+  }
+
   if (isFetching) {
     return globalState.pages;
   }
   isFetching = true;
 
   try {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("site_pages")
-      .select("*")
-      .order("sort_order", { ascending: true });
-
-    if (error) {
-      // Table may not exist yet or connection error; fallback cleanly to defaults
-      globalState = {
-        pages: DEFAULT_SITE_PAGES,
-        isLoading: false,
-      };
-    } else if (data) {
-      globalState = {
-        pages: mergeWithDefaults(data),
-        isLoading: false,
-      };
+    const url = bypassCache ? `/api/site-pages?t=${Date.now()}` : "/api/site-pages";
+    const res = await dedupedClientFetch(url);
+    if (res.ok) {
+      const json = (await res.json()) as { success?: boolean; pages?: SitePageConfig[] };
+      if (json?.success && Array.isArray(json.pages) && json.pages.length > 0) {
+        globalState = { pages: json.pages, isLoading: false };
+        writeSessionCache(json.pages);
+      }
     }
   } catch (err) {
-    console.warn("Failed to fetch site_pages, using defaults:", err);
-    globalState = {
-      pages: DEFAULT_SITE_PAGES,
-      isLoading: false,
-    };
+    console.warn("Failed to fetch /api/site-pages, using defaults:", err);
   } finally {
+    globalState = { ...globalState, isLoading: false };
     isFetching = false;
     emitChange();
   }
@@ -79,45 +114,30 @@ export async function fetchSitePages(): Promise<SitePageConfig[]> {
   return globalState.pages;
 }
 
+function handleExternalUpdate() {
+  void fetchSitePages(true);
+}
+
 function subscribe(callback: () => void) {
   listeners.add(callback);
 
-  // If this is the very first subscriber, start the initial fetch and set up realtime
-  if (listeners.size === 1) {
+  if (typeof window !== "undefined") {
     if (!hasInitiatedFetch) {
       hasInitiatedFetch = true;
-      fetchSitePages();
+      void fetchSitePages(false);
     }
 
-    try {
-      const supabase = createClient();
-      const channelName = `site_pages_sync_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      activeChannel = supabase
-        .channel(channelName)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "site_pages" },
-          () => {
-            fetchSitePages();
-          }
-        )
-        .subscribe();
-    } catch (e) {
-      console.warn("Realtime subscription setup failed:", e);
+    if (!hasBoundEvents) {
+      hasBoundEvents = true;
+      window.addEventListener(SITE_PAGES_UPDATED_EVENT, handleExternalUpdate);
     }
   }
 
   return () => {
     listeners.delete(callback);
-    // When all components unmount, safely clean up the single realtime channel
-    if (listeners.size === 0 && activeChannel) {
-      try {
-        const supabase = createClient();
-        supabase.removeChannel(activeChannel);
-      } catch (e) {
-        // ignore cleanup error
-      }
-      activeChannel = null;
+    if (listeners.size === 0 && typeof window !== "undefined" && hasBoundEvents) {
+      hasBoundEvents = false;
+      window.removeEventListener(SITE_PAGES_UPDATED_EVENT, handleExternalUpdate);
     }
   };
 }
@@ -196,7 +216,7 @@ export function useSitePages() {
   );
 
   const refresh = useCallback(async () => {
-    await fetchSitePages();
+    await fetchSitePages(true);
   }, []);
 
   return {

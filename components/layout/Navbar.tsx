@@ -187,10 +187,10 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full isolate [transform:translateZ(0)] backdrop-blur-md border-b text-slate-900 dark:text-slate-100 transition-colors duration-200",
+        "sticky top-0 z-50 w-full border-b text-slate-900 dark:text-slate-100 transition-colors duration-200",
         isScrolled
-          ? "bg-white/95 dark:bg-[#060D1A]/95 border-slate-200 dark:border-white/15 shadow-xs"
-          : "bg-white/85 dark:bg-[#060D1A]/85 border-slate-200/70 dark:border-white/10"
+          ? "bg-white dark:bg-[#060D1A] border-slate-200 dark:border-white/15 shadow-xs"
+          : "bg-white dark:bg-[#060D1A] border-slate-200/80 dark:border-white/10"
       )}
     >
       {/* Slim Top Edition & Vertical Utility Bar (Desktop) */}
@@ -198,8 +198,8 @@ export function Navbar() {
         className={cn(
           "hidden lg:block border-b transition-colors duration-200",
           isScrolled
-            ? "border-slate-200/80 dark:border-white/10 bg-slate-50/95 dark:bg-[#081121]/95"
-            : "border-slate-200/50 dark:border-white/10 bg-slate-50/70 dark:bg-[#081121]/70"
+            ? "border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#081121]"
+            : "border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-[#081121]"
         )}
       >
         <div className="container mx-auto px-4 h-8 flex items-center justify-between text-[11px]">

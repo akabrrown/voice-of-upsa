@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { triggerRevalidate } from "@/lib/utils/client-revalidate";
 import { 
   SitePageConfig, 
   DEFAULT_SITE_PAGES, 
@@ -21,15 +21,11 @@ import {
   Globe, 
   Search, 
   ExternalLink, 
-  Eye, 
-  EyeOff, 
+  EyeOff,
   CheckCircle2, 
   AlertTriangle, 
   RotateCcw, 
   Sparkles, 
-  Menu, 
-  Layers, 
-  SlidersHorizontal,
   ChevronDown,
   ChevronUp,
   MessageSquareQuote,
@@ -47,34 +43,39 @@ export default function AdminNavigationManagerPage() {
 
   const supabase = createClient();
 
-  // Load pages from Supabase with graceful fallback
-  const fetchPages = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("site_pages")
-        .select("*")
-        .order("sort_order", { ascending: true });
-
-      if (error) {
-        console.warn("Could not fetch site_pages from database, using defaults:", error.message);
-        setPages(DEFAULT_SITE_PAGES);
-      } else if (data && data.length > 0) {
-        setPages(mergeWithDefaults(data));
-      } else {
-        setPages(DEFAULT_SITE_PAGES);
-      }
-    } catch (err) {
-      console.error("Error fetching site_pages:", err);
-      setPages(DEFAULT_SITE_PAGES);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchPages();
-  }, []);
+    let active = true;
+
+    async function loadPages() {
+      try {
+        const { data, error } = await supabase
+          .from("site_pages")
+          .select("*")
+          .order("sort_order", { ascending: true });
+
+        if (!active) return;
+
+        if (error) {
+          console.warn("Could not fetch site_pages from database, using defaults:", error.message);
+          setPages(DEFAULT_SITE_PAGES);
+        } else if (data && data.length > 0) {
+          setPages(mergeWithDefaults(data));
+        } else {
+          setPages(DEFAULT_SITE_PAGES);
+        }
+      } catch (err) {
+        console.error("Error fetching site_pages:", err);
+        if (active) setPages(DEFAULT_SITE_PAGES);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    void loadPages();
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
 
   // Update a single field on a page
   const updatePageSetting = async (
@@ -117,6 +118,9 @@ export default function AdminNavigationManagerPage() {
         throw error;
       }
 
+      triggerRevalidate(["/", "/api/site-pages", targetPage.href]);
+      window.dispatchEvent(new Event("vou:site-pages-updated"));
+
       if (field === "is_active") {
         toast.success(
           value 
@@ -138,9 +142,9 @@ export default function AdminNavigationManagerPage() {
       } else if (field === "maintenance_message") {
         toast.success(`Updated maintenance message for "${targetPage.title}".`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to save site page configuration:", err);
-      toast.error(err.message || "Failed to sync setting with database.");
+      toast.error(err instanceof Error ? err.message : "Failed to sync setting with database.");
     }
   };
 
@@ -176,9 +180,12 @@ export default function AdminNavigationManagerPage() {
       const { error } = await supabase.from("site_pages").upsert(recordsToUpsert);
       if (error) throw error;
 
+      triggerRevalidate(["/", "/api/site-pages"]);
+      window.dispatchEvent(new Event("vou:site-pages-updated"));
+
       toast.success("All pages and navigation buttons activated successfully!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to activate all pages.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to activate all pages.");
     } finally {
       setIsSaving(false);
     }
@@ -200,9 +207,12 @@ export default function AdminNavigationManagerPage() {
       const { error } = await supabase.from("site_pages").upsert(recordsToUpsert);
       if (error) throw error;
 
+      triggerRevalidate(["/", "/api/site-pages"]);
+      window.dispatchEvent(new Event("vou:site-pages-updated"));
+
       toast.success("Pages and navigation reset to defaults!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to reset to defaults.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to reset to defaults.");
     } finally {
       setIsSaving(false);
     }
@@ -339,25 +349,25 @@ export default function AdminNavigationManagerPage() {
             <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#060D1A] p-1 rounded-xl">
               <button 
                 onClick={() => setSectionFilter("all")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${sectionFilter === 'all' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${sectionFilter === 'all' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 All
               </button>
               <button 
                 onClick={() => setSectionFilter("campus_life")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${sectionFilter === 'campus_life' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${sectionFilter === 'campus_life' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 Campus Life
               </button>
               <button 
                 onClick={() => setSectionFilter("community")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${sectionFilter === 'community' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${sectionFilter === 'community' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 Community
               </button>
               <button 
                 onClick={() => setSectionFilter("main_nav")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${sectionFilter === 'main_nav' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${sectionFilter === 'main_nav' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 Top Nav
               </button>
@@ -367,19 +377,19 @@ export default function AdminNavigationManagerPage() {
             <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#060D1A] p-1 rounded-xl">
               <button 
                 onClick={() => setStatusFilter("all")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${statusFilter === 'all' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${statusFilter === 'all' ? 'bg-white dark:bg-[#0C1729] text-upsa-navy dark:text-upsa-gold shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 All Status
               </button>
               <button 
                 onClick={() => setStatusFilter("active")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${statusFilter === 'active' ? 'bg-white dark:bg-[#0C1729] text-emerald-600 dark:text-emerald-400 shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${statusFilter === 'active' ? 'bg-white dark:bg-[#0C1729] text-emerald-600 dark:text-emerald-400 shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 Active
               </button>
               <button 
                 onClick={() => setStatusFilter("inactive")} 
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${statusFilter === 'inactive' ? 'bg-white dark:bg-[#0C1729] text-amber-600 dark:text-amber-400 shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${statusFilter === 'inactive' ? 'bg-white dark:bg-[#0C1729] text-amber-600 dark:text-amber-400 shadow-xs' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`}
               >
                 Inactive
               </button>
@@ -411,7 +421,7 @@ export default function AdminNavigationManagerPage() {
             return (
               <Card 
                 key={page.id} 
-                className={`border transition-all bg-white dark:bg-[#0C1729] overflow-hidden ${
+                className={`border transition-colors bg-white dark:bg-[#0C1729] overflow-hidden ${
                   page.is_active 
                     ? "border-gray-200/90 dark:border-white/10 shadow-xs hover:border-upsa-gold/40" 
                     : "border-amber-200/70 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-950/5 shadow-xs"
@@ -469,7 +479,7 @@ export default function AdminNavigationManagerPage() {
                           onChange={(e) => updatePageSetting(page.id, "is_active", e.target.checked)} 
                           className="sr-only peer" 
                         />
-                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 dark:peer-checked:bg-emerald-500"></div>
+                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-emerald-600 dark:peer-checked:bg-emerald-500"></div>
                       </label>
                       <span className="text-[10px] font-medium text-gray-400 mt-0.5">
                         {page.is_active ? "Active" : "Inactive"}
@@ -488,7 +498,7 @@ export default function AdminNavigationManagerPage() {
                           onChange={(e) => updatePageSetting(page.id, "show_in_nav", e.target.checked)} 
                           className="sr-only peer" 
                         />
-                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-upsa-navy dark:peer-checked:bg-upsa-gold"></div>
+                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-upsa-navy dark:peer-checked:bg-upsa-gold"></div>
                       </label>
                       <span className="text-[10px] font-medium text-gray-400 mt-0.5">
                         {page.show_in_nav ? "Visible" : "Hidden"}
@@ -507,7 +517,7 @@ export default function AdminNavigationManagerPage() {
                           onChange={(e) => updatePageSetting(page.id, "show_in_footer", e.target.checked)} 
                           className="sr-only peer" 
                         />
-                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-upsa-navy dark:peer-checked:bg-upsa-gold"></div>
+                        <div className="w-11 h-6 bg-gray-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-upsa-navy dark:peer-checked:bg-upsa-gold"></div>
                       </label>
                       <span className="text-[10px] font-medium text-gray-400 mt-0.5">
                         {page.show_in_footer ? "Visible" : "Hidden"}

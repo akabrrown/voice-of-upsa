@@ -79,7 +79,7 @@ export async function FeaturedStories() {
   const secondaryArticles = featuredList.slice(1, 4);
 
   return (
-    <section className="container mx-auto px-4 pt-6 pb-10 isolate">
+    <section className="container mx-auto px-4 pt-6 pb-10">
       <div className="flex items-baseline justify-between border-t-2 border-upsa-navy dark:border-upsa-gold pt-3 mb-6">
         <h2 className="font-serif text-2xl sm:text-3xl font-bold text-upsa-navy dark:text-white tracking-tight">
           Top Stories
@@ -98,14 +98,14 @@ export async function FeaturedStories() {
         <div className={secondaryArticles.length > 0 ? "lg:col-span-7 flex" : "lg:col-span-12 flex"}>
           <Link
             href={`/articles/${mainArticle.slug}`}
-            className="group relative isolate [transform:translateZ(0)] w-full rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 min-h-[380px] sm:min-h-[440px] lg:min-h-[490px] flex flex-col justify-end bg-upsa-navy"
+            className="group relative w-full rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 min-h-[380px] sm:min-h-[440px] lg:min-h-[490px] flex flex-col justify-end bg-[#0A1628]"
           >
             <Image
               src={mainArticle.image}
               alt={mainArticle.title}
               fill
               sizes="(max-width: 1024px) 100vw, 60vw"
-              className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+              className="object-cover lg:group-hover:scale-[1.03] lg:transition-transform lg:duration-500 lg:ease-out"
               priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#060D1A]/95 via-[#060D1A]/55 to-transparent" />
