@@ -58,6 +58,17 @@ const editorialSections = [
   { label: "Opinions", href: "/categories/opinions" },
 ];
 
+const emptySubscribe = () => () => {};
+
+function getFormattedEditionDate(): string {
+  return new Date().toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 const categories = [
   { title: "All Articles", href: "/categories/all", description: "Complete newsroom archive.", icon: BookOpen },
   { title: "Academics", href: "/categories/academics", description: "Research, lectures, and academic notices.", icon: GraduationCap },
@@ -76,7 +87,11 @@ export function Navbar() {
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = React.useState(false);
   const [mobileCampusLifeOpen, setMobileCampusLifeOpen] = React.useState(false);
   const [mobileCommunityOpen, setMobileCommunityOpen] = React.useState(false);
-  const [editionDate, setEditionDate] = React.useState<string>("");
+  const editionDate = React.useSyncExternalStore(
+    emptySubscribe,
+    getFormattedEditionDate,
+    () => "Accra Campus Edition"
+  );
   const [isScrolled, setIsScrolled] = React.useState(false);
   const supabase = createClient();
   const router = useRouter();
@@ -91,17 +106,6 @@ export function Navbar() {
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  React.useEffect(() => {
-    setEditionDate(
-      new Date().toLocaleDateString("en-GB", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    );
   }, []);
 
   React.useEffect(() => {
@@ -133,7 +137,6 @@ export function Navbar() {
 
   React.useEffect(() => {
     if (!user) {
-      setUnreadNotifications(0);
       return;
     }
 
@@ -173,6 +176,7 @@ export function Navbar() {
   }, [user, supabase]);
 
   const handleLogout = async () => {
+    setUnreadNotifications(0);
     await supabase.auth.signOut();
     router.push("/");
     router.refresh();
@@ -183,10 +187,10 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full backdrop-blur-md border-b text-slate-900 dark:text-slate-100 transition-colors duration-200",
+        "sticky top-0 z-50 w-full isolate [transform:translateZ(0)] backdrop-blur-md border-b text-slate-900 dark:text-slate-100 transition-colors duration-200",
         isScrolled
           ? "bg-white/95 dark:bg-[#060D1A]/95 border-slate-200 dark:border-white/15 shadow-xs"
-          : "bg-white/70 dark:bg-[#060D1A]/70 border-slate-200/60 dark:border-white/10"
+          : "bg-white/85 dark:bg-[#060D1A]/85 border-slate-200/70 dark:border-white/10"
       )}
     >
       {/* Slim Top Edition & Vertical Utility Bar (Desktop) */}
@@ -215,14 +219,6 @@ export function Navbar() {
                 {item.title}
               </Link>
             ))}
-            {isPageActive("advertise") && (
-              <Link
-                href="/advertise"
-                className="text-slate-600 dark:text-slate-300 hover:text-upsa-navy dark:hover:text-upsa-gold font-medium transition-colors"
-              >
-                Advertise
-              </Link>
-            )}
             {isPageActive("about") && (
               <Link
                 href="/about"
@@ -436,8 +432,26 @@ export function Navbar() {
           <GlobalSearch variant="modal" />
           <ThemeToggle />
 
-          <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 dark:border-white/10 pl-2">
+          <div className="hidden sm:flex items-center gap-1.5 border-l border-slate-200 dark:border-white/10 pl-2">
             <InstallPWA />
+            {isPageActive("advertise") && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "h-8 px-2.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap",
+                  pathname?.startsWith("/advertise")
+                    ? "border-upsa-gold bg-upsa-gold/15 text-upsa-navy dark:text-upsa-gold"
+                    : "border-upsa-navy/25 dark:border-upsa-gold/40 text-upsa-navy dark:text-upsa-gold hover:bg-upsa-navy/5 dark:hover:bg-upsa-gold/10"
+                )}
+              >
+                <Link href="/advertise">
+                  <Megaphone className="hidden xl:block mr-1.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Advertise
+                </Link>
+              </Button>
+            )}
             {user ? (
               <>
                 <NotificationBell user={user} />
@@ -529,6 +543,27 @@ export function Navbar() {
               </Link>
             ))}
           </div>
+
+          {isPageActive("advertise") && (
+            <Link
+              href="/advertise"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-between gap-3 rounded-md border border-upsa-navy/20 dark:border-upsa-gold/30 bg-slate-50 dark:bg-[#0C1729] px-3.5 py-2.5 transition-colors hover:border-upsa-gold"
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Megaphone className="h-4 w-4 text-upsa-navy dark:text-upsa-gold shrink-0" aria-hidden="true" />
+                <span className="text-left min-w-0">
+                  <span className="block text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                    Advertise with Us
+                  </span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Promote events, brands &amp; student services
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 text-upsa-navy dark:text-upsa-gold shrink-0" aria-hidden="true" />
+            </Link>
+          )}
 
           <nav className="flex flex-col space-y-2 border-t border-slate-100 dark:border-white/10 pt-3">
             <div>
@@ -635,12 +670,6 @@ export function Navbar() {
             )}
 
             <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-white/10 text-sm font-medium">
-              {isPageActive("advertise") && (
-                <Link href="/advertise" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 py-2">
-                  <Megaphone className="h-4 w-4 text-upsa-gold" />
-                  Advertise
-                </Link>
-              )}
               {isPageActive("about") && (
                 <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 py-2">
                   <Info className="h-4 w-4 text-upsa-gold" />

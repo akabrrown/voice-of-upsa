@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import PushNotificationProvider from "@/components/providers/PushNotificationProvider";
 import { HolidayAmbientBar } from "@/components/holidays/HolidayAmbientBar";
 import { HolidayGreetingModal } from "@/components/holidays/HolidayGreetingModal";
+import { BackToTop } from "@/components/layout/BackToTop";
 import "./globals.css";
 import { Geist, Newsreader } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -156,6 +154,7 @@ export default function RootLayout({
           <HolidayAmbientBar />
           <HolidayGreetingModal />
           {children}
+          <BackToTop />
         </ThemeProvider>
       </body>
     </html>

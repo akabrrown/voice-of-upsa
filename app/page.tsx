@@ -7,6 +7,7 @@ import { LatestArticles } from "@/components/articles/LatestArticles";
 import { TrendingSidebar } from "@/components/articles/TrendingSidebar";
 import { AdZone } from "@/components/layout/AdZone";
 import { EditorialDesks, type EditorialDeskGroup } from "@/components/layout/EditorialDesks";
+import { ScrollReveal } from "@/components/common/ScrollReveal";
 import { getSiteUrl } from "@/lib/auth/urls";
 import { getPublicClient } from "@/lib/supabase/admin";
 import { Briefcase, BookOpen, Store, Mic, Camera, BarChart3, MessageSquare } from "lucide-react";
@@ -54,22 +55,33 @@ async function getHomepageExtras(): Promise<{
         .limit(36),
     ]);
 
-    const breakingItems: BreakingNewsItem[] = (breakingRaw || []).map((b: any) => ({
-      id: b.id,
-      title: b.title,
-      slug: b.slug,
-    }));
+    const breakingItems: BreakingNewsItem[] = (breakingRaw || []).map(
+      (b: { id: string; title: string; slug: string }) => ({
+        id: b.id,
+        title: b.title,
+        slug: b.slug,
+      })
+    );
+
+    type DeskRawRow = {
+      id: string;
+      title: string;
+      slug: string;
+      cover_image_url?: string | null;
+      published_at?: string | null;
+      categories?: { slug?: string | null } | { slug?: string | null }[] | null;
+    };
 
     const desks: EditorialDeskGroup[] = DESK_DEFINITIONS.map((desk) => {
-      const matched = (deskRaw || [])
-        .filter((art: any) => {
+      const matched = ((deskRaw as DeskRawRow[] | null) || [])
+        .filter((art) => {
           const catSlug = Array.isArray(art.categories)
             ? art.categories[0]?.slug
             : art.categories?.slug;
           return catSlug?.toLowerCase() === desk.slug;
         })
         .slice(0, 3)
-        .map((art: any) => ({
+        .map((art) => ({
           id: art.id,
           title: art.title,
           slug: art.slug,
@@ -126,10 +138,12 @@ export default async function Home() {
         <FeaturedStories />
 
         {/* Desk Sections (Academics, Politics, Opinion, Sports) */}
-        <EditorialDesks desks={desks} />
+        <ScrollReveal>
+          <EditorialDesks desks={desks} />
+        </ScrollReveal>
 
         {/* Main News Stream & Most Read Sidebar */}
-        <div className="container mx-auto px-4 py-10">
+        <ScrollReveal delay={0.04} className="container mx-auto px-4 py-10">
           <div className="flex flex-col lg:flex-row gap-10 lg:gap-12">
             <div className="flex-1 min-w-0">
               <LatestArticles />
@@ -144,18 +158,18 @@ export default async function Home() {
               <AdZone type="sidebar" />
             </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Leaderboard Sponsor Placement */}
-        <div className="border-t border-slate-200 dark:border-white/10 py-6 bg-slate-50/50 dark:bg-[#081121]">
+        <ScrollReveal className="border-t border-slate-200 dark:border-white/10 py-6 bg-slate-50/50 dark:bg-[#081121]">
           <div className="container mx-auto px-4">
             <AdZone type="leaderboard" className="mx-auto" />
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Campus Hub Directory */}
         <section className="border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#060D1A] py-12">
-          <div className="container mx-auto px-4">
+          <ScrollReveal className="container mx-auto px-4">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-t-2 border-upsa-navy dark:border-upsa-gold pt-3 mb-6">
               <h2 className="font-serif text-2xl font-bold text-upsa-navy dark:text-white tracking-tight">
                 Across Campus Hub
@@ -190,7 +204,7 @@ export default async function Home() {
                 </Link>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
       </main>
       <Footer />

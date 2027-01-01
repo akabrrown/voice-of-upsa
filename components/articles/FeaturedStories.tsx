@@ -79,7 +79,7 @@ export async function FeaturedStories() {
   const secondaryArticles = featuredList.slice(1, 4);
 
   return (
-    <section className="container mx-auto px-4 pt-6 pb-10">
+    <section className="container mx-auto px-4 pt-6 pb-10 isolate">
       <div className="flex items-baseline justify-between border-t-2 border-upsa-navy dark:border-upsa-gold pt-3 mb-6">
         <h2 className="font-serif text-2xl sm:text-3xl font-bold text-upsa-navy dark:text-white tracking-tight">
           Top Stories
@@ -98,7 +98,7 @@ export async function FeaturedStories() {
         <div className={secondaryArticles.length > 0 ? "lg:col-span-7 flex" : "lg:col-span-12 flex"}>
           <Link
             href={`/articles/${mainArticle.slug}`}
-            className="group relative w-full rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 min-h-[380px] sm:min-h-[440px] lg:min-h-[490px] flex flex-col justify-end bg-upsa-navy"
+            className="group relative isolate [transform:translateZ(0)] w-full rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 min-h-[380px] sm:min-h-[440px] lg:min-h-[490px] flex flex-col justify-end bg-upsa-navy"
           >
             <Image
               src={mainArticle.image}
